@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { FAQ_ITEMS } from '../data.js';
-import { Toggle } from './Helpers.jsx';
+import { FAQ_ITEMS } from '../../data.js';
+import { Toggle } from '../../components/Helpers.jsx';
 
 export default function ProfilePage({ state, onUpdate, onSignOut }) {
   const { user, dark, push, orderUpdates, orders = [] } = state;

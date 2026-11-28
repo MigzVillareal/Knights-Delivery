@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATS } from '../data.js';
+import { CATS } from '../../data.js';
 
 const STATUS_GROUPS = {
   ongoing: ['awaiting_policy', 'finding', 'accepted', 'picked', 'in_progress', 'on_way', 'arriving'],

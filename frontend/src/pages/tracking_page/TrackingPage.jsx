@@ -1,4 +1,4 @@
-import { CATS, STAGES, formatOrderId } from '../data.js';
+import { CATS, STAGES, formatOrderId } from '../../data.js';
 
 export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
   const orders = state.orders || [];

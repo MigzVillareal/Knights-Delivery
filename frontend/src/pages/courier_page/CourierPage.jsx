@@ -1,4 +1,4 @@
-import { CATS, formatOrderId } from '../data.js';
+import { CATS, formatOrderId } from '../../data.js';
 
 function getOrderDescription(order) {
   if (!order) return 'Delivery Order';

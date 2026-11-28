@@ -1,4 +1,4 @@
-import { CATS } from '../data.js';
+import { CATS } from '../../data.js';
 
 export default function HomePage({ state, onNavigate }) {
   const { user, orders = [] } = state;

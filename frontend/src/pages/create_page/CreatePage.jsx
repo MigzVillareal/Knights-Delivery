@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATS, FEE_BASE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../data.js';
+import { CATS, FEE_BASE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
 
 export default function CreatePage({ state, onSubmit }) {
   const [items, setItems] = useState('');

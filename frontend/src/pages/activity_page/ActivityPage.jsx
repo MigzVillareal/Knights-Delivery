@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATS, formatOrderId } from '../data.js';
+import { CATS, formatOrderId } from '../../data.js';
 
 const STATUS_ALL_LABEL = {
   awaiting_policy: 'Pending policy',

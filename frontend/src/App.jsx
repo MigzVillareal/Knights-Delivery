@@ -22,14 +22,14 @@ import {
 } from './api/runner.js';
 
 // Modular Page Components
-import GatePage from './components/GatePage.jsx';
-import HomePage from './components/HomePage.jsx';
-import CreatePage from './components/CreatePage.jsx';
-import RequestsPage from './components/RequestsPage.jsx';
-import ActivityPage from './components/ActivityPage.jsx';
-import TrackingPage from './components/TrackingPage.jsx';
-import ProfilePage from './components/ProfilePage.jsx';
-import CourierPage from './components/CourierPage.jsx';
+import GatePage from './pages/gate_page/GatePage.jsx';
+import HomePage from './pages/home_page/HomePage.jsx';
+import CreatePage from './pages/create_page/CreatePage.jsx';
+import RequestsPage from './pages/requests_page/RequestsPage.jsx';
+import ActivityPage from './pages/activity_page/ActivityPage.jsx';
+import TrackingPage from './pages/tracking_page/TrackingPage.jsx';
+import ProfilePage from './pages/profile_page/ProfilePage.jsx';
+import CourierPage from './pages/courier_page/CourierPage.jsx';
 
 // Dynamic Navigation & Responsive Chrome
 import Sidebar from './components/Sidebar.jsx';
