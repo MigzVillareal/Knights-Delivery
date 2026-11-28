@@ -1,0 +1,30 @@
+#page-activity .stat-icon-total {
+  background: var(--navy-tint);
+  color: var(--navy-soft);
+}
+
+#page-activity .stat-icon-completed {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+#page-activity .stat-icon-spent {
+  background: var(--yellow-pale);
+  color: var(--yellow-ink);
+}
+
+#page-activity .activity-panel {
+  padding-bottom: 10px;
+}
+
+#page-activity .activity-empty {
+  padding: 32px 20px;
+}
+
+#page-activity .trow {
+  cursor: default;
+}
+
+#page-activity .trow.is-clickable {
+  cursor: pointer;
+}

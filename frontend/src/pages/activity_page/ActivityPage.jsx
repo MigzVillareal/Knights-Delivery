@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CATS, formatOrderId } from '../../data.js';
+import './ActivityPage.css';
 
 const STATUS_ALL_LABEL = {
   awaiting_policy: 'Pending policy',
@@ -44,9 +45,9 @@ export default function ActivityPage({ state, onNavigate }) {
     : orders.filter(o => CANCELLED.includes(o.status));
 
   const stats = [
-    { icon: 'fa-box',          bg: 'var(--navy-tint)',    color: 'var(--navy-soft)',  label: 'Total Orders',  value: orders.length, delta: '' },
-    { icon: 'fa-circle-check', bg: 'var(--ok-bg)',        color: 'var(--ok)',         label: 'Completed',     value: orders.filter(o => COMPLETED.includes(o.status)).length, delta: '' },
-    { icon: 'fa-peso-sign',    bg: 'var(--yellow-pale)',  color: 'var(--yellow-ink)', label: 'Total Spent',   value: `₱${orders.reduce((acc, o) => acc + (Number(o.fee) || 0) + (Number(o.tip) || 0), 0)}`, delta: '' },
+    { icon: 'fa-box',          iconClass: 'stat-icon-total',     label: 'Total Orders',  value: orders.length, delta: '' },
+    { icon: 'fa-circle-check', iconClass: 'stat-icon-completed', label: 'Completed',     value: orders.filter(o => COMPLETED.includes(o.status)).length, delta: '' },
+    { icon: 'fa-peso-sign',    iconClass: 'stat-icon-spent',     label: 'Total Spent',   value: `₱${orders.reduce((acc, o) => acc + (Number(o.fee) || 0) + (Number(o.tip) || 0), 0)}`, delta: '' },
   ];
 
   return (
@@ -55,7 +56,7 @@ export default function ActivityPage({ state, onNavigate }) {
       <div className="statgrid" id="statGrid">
         {stats.map(s => (
           <div key={s.label} className="statcard">
-            <div className="sicon" style={{ background: s.bg, color: s.color }}>
+            <div className={`sicon ${s.iconClass}`}>
               <i className={`fa-solid ${s.icon}`} />
             </div>
             <div>
@@ -77,13 +78,13 @@ export default function ActivityPage({ state, onNavigate }) {
       </div>
 
       {/* Table */}
-      <div className="panel" style={{ paddingBottom: 10 }}>
+      <div className="panel activity-panel">
         <div className="thead">
           <span>Order</span><span>Category</span><span>Status</span><span>Date</span><span>Total</span><span />
         </div>
         <div id="actList">
           {filtered.length === 0 ? (
-            <div className="emptydesk" style={{ padding: '32px 20px' }}>
+            <div className="emptydesk activity-empty">
               <div className="esi"><i className="fa-solid fa-inbox" /></div>
               <h3>No orders here</h3>
             </div>
@@ -92,8 +93,7 @@ export default function ActivityPage({ state, onNavigate }) {
             return (
               <div
                 key={order.id}
-                className="trow"
-                style={{ cursor: onNavigate ? 'pointer' : 'default' }}
+                className={`trow${onNavigate ? ' is-clickable' : ''}`}
                 onClick={() => onNavigate && onNavigate('tracking', order.id)}
               >
                 <div className="tcell">
