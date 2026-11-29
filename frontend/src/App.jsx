@@ -30,9 +30,8 @@ import ActivityPage from './pages/activity_page/ActivityPage.jsx';
 import TrackingPage from './pages/tracking_page/TrackingPage.jsx';
 import ProfilePage from './pages/profile_page/ProfilePage.jsx';
 import CourierPage from './pages/courier_page/CourierPage.jsx';
-import AdminLoginPage from './pages/admin_page/AdminLoginPage.jsx';
+import AdminLoginPage, { getStoredAdminSession, setStoredAdminSession } from './pages/admin_page/AdminLoginPage.jsx';
 import AdminPage from './pages/admin_page/AdminPage.jsx';
-import { getStoredAdminSession, setStoredAdminSession } from './pages/admin_page/adminData.js';
 
 // Dynamic Navigation & Responsive Chrome
 import Sidebar from './components/Sidebar.jsx';

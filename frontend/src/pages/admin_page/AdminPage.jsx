@@ -1,123 +1,154 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CATS, STATUS_UI, formatOrderId } from '../../data.js';
-import { getStoredToken } from '../../api/client.js';
-import { fetchRequests } from '../../api/requests.js';
-import { fetchOpenQueue, fetchAssignedQueue } from '../../api/runner.js';
 import {
-  KNOWN_RIDERS,
-  SEED_ADMIN_ORDERS,
-  getAdminOverrides,
-  saveAdminOverride,
-  loadCachedLocalOrders,
-} from './adminData.js';
+  fetchOperationsSummary,
+  fetchOperationsRequests,
+  fetchOperationsCodCollections,
+  reportOrderIssue,
+} from '../../api/operations.js';
+import { fetchRequestEvents } from '../../api/requests.js';
+import { acceptRequest, updateLifecycle } from '../../api/runner.js';
 import './AdminPage.css';
 
 const STATUS_FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
-  { id: 'finding', label: 'Finding Rider' },
+  { id: 'open', label: 'Open' },
   { id: 'accepted', label: 'Accepted' },
   { id: 'in_progress', label: 'In Progress' },
   { id: 'delivered', label: 'Delivered' },
   { id: 'cancelled', label: 'Cancelled' },
 ];
 
+function formatDateTime(iso) {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function formatPhpMinor(minor) {
+  if (minor === null || minor === undefined || Number.isNaN(Number(minor))) return '—';
+  return `₱${(Number(minor) / 100).toFixed(2).replace(/\.00$/, '')}`;
+}
+
 export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut }) {
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'transactions' | 'directory'
   const [statusFilter, setStatusFilter] = useState('all');
-  const [txnFilter, setTxnFilter] = useState('all'); // 'all' | 'settled' | 'pending' | 'voided'
-  const [paymentFilter, setPaymentFilter] = useState('all'); // 'all' | 'Cash' | 'E-Wallet'
+  const [txnFilter, setTxnFilter] = useState('all');
   const [search, setSearch] = useState('');
-  const [apiOrders, setApiOrders] = useState([]);
-  const [overrides, setOverrides] = useState(() => getAdminOverrides());
-  const [loading, setLoading] = useState(false);
-  const [selectedOrderId, setSelectedOrderId] = useState(null);
-  const [editStatus, setEditStatus] = useState('finding');
-  const [editRiderId, setEditRiderId] = useState('');
-  const [editReviewed, setEditReviewed] = useState(false);
-  const [editNote, setEditNote] = useState('');
+
+  const [summary, setSummary] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [codCollections, setCodCollections] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState('');
+
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [orderEvents, setOrderEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
+  const [issueReason, setIssueReason] = useState('other');
+  const [issueDescription, setIssueDescription] = useState('');
+  const [submittingAction, setSubmittingAction] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
   function showAdminToast(msg) {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 3000);
+    setTimeout(() => setToastMsg(''), 3200);
   }
 
-  const refreshData = useCallback(async () => {
+  const loadOperationsData = useCallback(async () => {
     setLoading(true);
+    setApiError('');
     try {
-      const token = getStoredToken();
-      let live = [];
-      if (token) {
-        const [mine, openQ, assignedQ] = await Promise.all([
-          fetchRequests({ limit: 50 }).catch(() => []),
-          fetchOpenQueue({ limit: 50 }).catch(() => []),
-          fetchAssignedQueue({ limit: 50 }).catch(() => []),
-        ]);
-        const mergedMap = new Map();
-        [...(Array.isArray(mine) ? mine : []), ...(Array.isArray(openQ) ? openQ : []), ...(Array.isArray(assignedQ) ? assignedQ : [])].forEach(o => {
-          if (o?.id) mergedMap.set(o.id, o);
-        });
-        live = Array.from(mergedMap.values());
-      }
-      setApiOrders(live);
-      setOverrides(getAdminOverrides());
+      const [summaryRes, requestsRes, codRes] = await Promise.all([
+        fetchOperationsSummary(),
+        fetchOperationsRequests({ limit: 100 }),
+        fetchOperationsCodCollections({ limit: 100 }),
+      ]);
+      setSummary(summaryRes || null);
+      setOrders(Array.isArray(requestsRes) ? requestsRes : []);
+      setCodCollections(Array.isArray(codRes) ? codRes : []);
+    } catch (err) {
+      setApiError(err.message || 'Failed to load operations data from backend.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    refreshData();
-  }, [refreshData]);
+    loadOperationsData();
+  }, [loadOperationsData]);
 
-  // Merge live API orders + local cached session orders + seed operations orders + admin overrides
-  const orders = useMemo(() => {
-    const map = new Map();
-    SEED_ADMIN_ORDERS.forEach(o => map.set(o.id, { ...o }));
-    loadCachedLocalOrders().forEach(o => {
-      const prev = map.get(o.id) || {};
-      map.set(o.id, { ...prev, ...o });
-    });
-    apiOrders.forEach(o => {
-      const prev = map.get(o.id) || {};
-      map.set(o.id, {
-        ...prev,
-        ...o,
-        fee: o.fee ?? prev.fee ?? 25,
-        tip: o.tip ?? prev.tip ?? 0,
-        payment: o.payment || prev.payment || 'Cash',
-        date: o.date || prev.date || 'Live',
-        studentEmail: o.studentEmail || prev.studentEmail || '',
-        courierId: o.courierId || o.runnerId || prev.courierId || null,
-        courierPhone: o.courierPhone || prev.courierPhone || '',
+  // Open order review modal and fetch real lifecycle events
+  async function openReviewModal(order) {
+    setSelectedOrder(order);
+    setOrderEvents([]);
+    setIssueReason('other');
+    setIssueDescription('');
+    setLoadingEvents(true);
+    try {
+      const events = await fetchRequestEvents(order.requestId);
+      setOrderEvents(Array.isArray(events) ? events : []);
+    } catch {
+      setOrderEvents([]);
+    } finally {
+      setLoadingEvents(false);
+    }
+  }
+
+  async function handleLifecycleAction(order, action) {
+    setSubmittingAction(true);
+    try {
+      if (action === 'accept') {
+        await acceptRequest(order.requestId);
+      } else {
+        await updateLifecycle(order.requestId, action);
+      }
+      showAdminToast(`Order ${formatOrderId(order.requestId)} updated.`);
+      setSelectedOrder(null);
+      await loadOperationsData();
+    } catch (err) {
+      showAdminToast(err.message || 'Could not update order.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  }
+
+  async function handleSubmitIssue(e) {
+    e.preventDefault();
+    if (!selectedOrder || !issueDescription.trim()) return;
+    setSubmittingAction(true);
+    try {
+      await reportOrderIssue(selectedOrder.requestId, {
+        reason: issueReason,
+        description: issueDescription.trim(),
       });
-    });
-
-    return Array.from(map.values()).map(order => {
-      const ov = overrides[order.id];
-      if (!ov) return order;
-      return { ...order, ...ov };
-    });
-  }, [apiOrders, overrides]);
-
-  // KPI metrics
-  const kpis = useMemo(() => {
-    const total = orders.length;
-    const active = orders.filter(o => ['finding', 'accepted', 'picked', 'in_progress', 'on_way', 'arriving'].includes(o.status)).length;
-    const completed = orders.filter(o => o.status === 'delivered' || o.status === 'completed').length;
-    const pendingReview = orders.filter(o => !o.reviewed).length;
-    const volume = orders
-      .filter(o => o.status !== 'cancelled')
-      .reduce((sum, o) => sum + (Number(o.fee) || 0) + (Number(o.tip) || 0), 0);
-    return { total, active, completed, pendingReview, volume };
-  }, [orders]);
+      showAdminToast(`Issue logged for ${formatOrderId(selectedOrder.requestId)}.`);
+      setIssueDescription('');
+      const events = await fetchRequestEvents(selectedOrder.requestId).catch(() => []);
+      setOrderEvents(Array.isArray(events) ? events : []);
+    } catch (err) {
+      showAdminToast(err.message || 'Could not submit issue.');
+    } finally {
+      setSubmittingAction(false);
+    }
+  }
 
   // Filtered Orders
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter(o => {
       if (statusFilter !== 'all') {
-        if (statusFilter === 'in_progress') {
+        if (statusFilter === 'open') {
+          if (!['open', 'finding', 'awaiting_policy'].includes(o.status)) return false;
+        } else if (statusFilter === 'in_progress') {
           if (!['in_progress', 'on_way', 'arriving', 'picked'].includes(o.status)) return false;
         } else if (o.status !== statusFilter) {
           return false;
@@ -125,119 +156,70 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       }
       if (!q) return true;
       return (
-        (o.shortId || formatOrderId(o.id)).toLowerCase().includes(q) ||
-        (o.items || '').toLowerCase().includes(q) ||
-        (o.student || '').toLowerCase().includes(q) ||
-        (o.courierName || '').toLowerCase().includes(q) ||
-        (o.pickup || '').toLowerCase().includes(q) ||
-        (o.dropoff || '').toLowerCase().includes(q)
+        formatOrderId(o.requestId).toLowerCase().includes(q) ||
+        (o.requestId || '').toLowerCase().includes(q) ||
+        (o.category || '').toLowerCase().includes(q) ||
+        (o.customer?.name || '').toLowerCase().includes(q) ||
+        (o.customer?.phone || '').toLowerCase().includes(q) ||
+        (o.courier?.name || '').toLowerCase().includes(q) ||
+        (o.courier?.phone || '').toLowerCase().includes(q)
       );
     });
   }, [orders, statusFilter, search]);
 
-  // Transaction History rows derived from orders
-  const transactions = useMemo(() => {
-    return orders.map(o => {
-      const fee = Number(o.fee) || 0;
-      const tip = Number(o.tip) || 0;
-      const total = fee + tip;
-      const settlement =
-        o.status === 'delivered' || o.status === 'completed'
-          ? 'settled'
-          : o.status === 'cancelled'
-          ? 'voided'
-          : 'pending';
-      return {
-        txnId: `TXN-${(o.shortId || formatOrderId(o.id)).replace('#', '')}`,
-        orderId: o.id,
-        shortId: o.shortId || formatOrderId(o.id),
-        date: `${o.date || 'Today'} · ${o.time || 'Recent'}`,
-        customer: o.student || 'Student',
-        customerPhone: o.phone || '—',
-        rider: o.courierName || 'Unassigned',
-        payment: o.payment || 'Cash',
-        fee,
-        tip,
-        total,
-        settlement,
-      };
-    });
-  }, [orders]);
-
+  // Filtered COD Collections (Transaction History)
   const filteredTransactions = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return transactions.filter(t => {
-      if (txnFilter !== 'all' && t.settlement !== txnFilter) return false;
-      if (paymentFilter !== 'all' && t.payment !== paymentFilter) return false;
+    return codCollections.filter(t => {
+      if (txnFilter !== 'all' && (t.status || '').toLowerCase() !== txnFilter) return false;
       if (!q) return true;
       return (
-        t.txnId.toLowerCase().includes(q) ||
-        t.shortId.toLowerCase().includes(q) ||
-        t.customer.toLowerCase().includes(q) ||
-        t.rider.toLowerCase().includes(q)
+        formatOrderId(t.requestId).toLowerCase().includes(q) ||
+        (t.id || '').toLowerCase().includes(q) ||
+        (t.customer?.name || '').toLowerCase().includes(q) ||
+        (t.courier?.name || '').toLowerCase().includes(q)
       );
     });
-  }, [transactions, txnFilter, paymentFilter, search]);
+  }, [codCollections, txnFilter, search]);
 
-  // Customer directory aggregated from orders
-  const customerDirectory = useMemo(() => {
-    const byName = new Map();
+  // Aggregated Customer & Rider Directory from real backend records
+  const { customers, riders } = useMemo(() => {
+    const custMap = new Map();
+    const riderMap = new Map();
+
     orders.forEach(o => {
-      const name = o.student || 'Student';
-      const existing = byName.get(name) || {
-        name,
-        email: o.studentEmail || 'ADNU Student',
-        phone: o.phone || 'No phone provided',
-        orderCount: 0,
-        spent: 0,
-      };
-      existing.orderCount += 1;
-      if (o.status !== 'cancelled') {
-        existing.spent += (Number(o.fee) || 0) + (Number(o.tip) || 0);
+      if (o.customer?.id) {
+        const prev = custMap.get(o.customer.id) || {
+          id: o.customer.id,
+          name: o.customer.name || 'Student',
+          phone: o.customer.phone || 'No phone provided',
+          orderCount: 0,
+        };
+        prev.orderCount += 1;
+        if (!prev.phone && o.customer.phone) prev.phone = o.customer.phone;
+        custMap.set(o.customer.id, prev);
       }
-      if (!existing.phone && o.phone) existing.phone = o.phone;
-      byName.set(name, existing);
+
+      if (o.courier?.id) {
+        const prev = riderMap.get(o.courier.id) || {
+          id: o.courier.id,
+          name: o.courier.name || 'Knight Rider',
+          phone: o.courier.phone || 'No phone provided',
+          tripCount: 0,
+          deliveredCount: 0,
+        };
+        prev.tripCount += 1;
+        if (o.status === 'delivered') prev.deliveredCount += 1;
+        if (!prev.phone && o.courier.phone) prev.phone = o.courier.phone;
+        riderMap.set(o.courier.id, prev);
+      }
     });
-    return Array.from(byName.values());
+
+    return {
+      customers: Array.from(custMap.values()),
+      riders: Array.from(riderMap.values()),
+    };
   }, [orders]);
-
-  const selectedOrder = useMemo(
-    () => orders.find(o => o.id === selectedOrderId) || null,
-    [orders, selectedOrderId]
-  );
-
-  function openReviewModal(order) {
-    setSelectedOrderId(order.id);
-    setEditStatus(order.status || 'finding');
-    const matchedRider = KNOWN_RIDERS.find(r => r.id === order.courierId || r.name === order.courierName);
-    setEditRiderId(matchedRider ? matchedRider.id : '');
-    setEditReviewed(Boolean(order.reviewed));
-    setEditNote(order.adminNote || '');
-  }
-
-  function handleSaveReview(e) {
-    e.preventDefault();
-    if (!selectedOrder) return;
-
-    const chosenRider = KNOWN_RIDERS.find(r => r.id === editRiderId) || null;
-    const nextOverrides = saveAdminOverride(selectedOrder.id, {
-      status: editStatus,
-      courierId: chosenRider ? chosenRider.id : (editRiderId === '' ? null : selectedOrder.courierId),
-      courierName: chosenRider ? chosenRider.name : (editRiderId === '' ? null : selectedOrder.courierName),
-      courierPhone: chosenRider ? chosenRider.phone : (editRiderId === '' ? '' : selectedOrder.courierPhone),
-      reviewed: editReviewed,
-      adminNote: editNote.trim(),
-    });
-    setOverrides(nextOverrides);
-    setSelectedOrderId(null);
-    showAdminToast(`Order ${selectedOrder.shortId || formatOrderId(selectedOrder.id)} updated.`);
-  }
-
-  function handleQuickAction(order, patch, message) {
-    const nextOverrides = saveAdminOverride(order.id, patch);
-    setOverrides(nextOverrides);
-    showAdminToast(message);
-  }
 
   return (
     <div className="admin-shell">
@@ -249,7 +231,6 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
           </div>
           <div>
             <h1>Knights Delivery · Admin</h1>
-            <small>Operations, Dispatch &amp; Transaction Oversight</small>
           </div>
         </div>
 
@@ -258,11 +239,6 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
             <span className="dot"><i className="fa-solid fa-user-shield" /></span>
             <span>{adminSession?.username || 'admin1'} · {adminSession?.role || 'Admin'}</span>
           </span>
-
-          <button className="admin-btn-sm" type="button" onClick={refreshData} disabled={loading}>
-            <i className={`fa-solid fa-rotate-right${loading ? ' fa-spin' : ''}`} />
-            Refresh
-          </button>
 
           <button className="admin-btn-sm" type="button" onClick={onToggleDark} aria-label="Toggle theme">
             <i className={`fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`} />
@@ -276,7 +252,6 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       </header>
 
       <main className="admin-main">
-        {/* Toast notification */}
         {toastMsg && (
           <div
             style={{
@@ -297,6 +272,13 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
           </div>
         )}
 
+        {apiError && (
+          <div className="admin-error-box" style={{ marginBottom: 18 }}>
+            <i className="fa-solid fa-triangle-exclamation" />
+            <span>{apiError}</span>
+          </div>
+        )}
+
         {/* KPI Cards */}
         <div className="admin-kpi-grid">
           <div className="admin-kpi-card">
@@ -304,8 +286,18 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
               <i className="fa-solid fa-boxes-stacked" />
             </div>
             <div>
-              <b>{kpis.total}</b>
+              <b>{summary ? summary.requestCount : orders.length}</b>
               <small>Total Orders</small>
+            </div>
+          </div>
+
+          <div className="admin-kpi-card">
+            <div className="admin-kpi-icon" style={{ background: 'rgba(245,158,11,0.14)', color: '#d97706' }}>
+              <i className="fa-solid fa-clock" />
+            </div>
+            <div>
+              <b>{summary ? summary.openRequestCount : '—'}</b>
+              <small>Open Requests</small>
             </div>
           </div>
 
@@ -314,7 +306,7 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
               <i className="fa-solid fa-person-running" />
             </div>
             <div>
-              <b>{kpis.active}</b>
+              <b>{summary ? summary.activeRequestCount : '—'}</b>
               <small>Active Deliveries</small>
             </div>
           </div>
@@ -324,8 +316,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
               <i className="fa-solid fa-circle-check" />
             </div>
             <div>
-              <b>{kpis.completed}</b>
-              <small>Completed</small>
+              <b>{summary ? summary.deliveredRequestCount : '—'}</b>
+              <small>Delivered</small>
             </div>
           </div>
 
@@ -334,18 +326,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
               <i className="fa-solid fa-peso-sign" />
             </div>
             <div>
-              <b>₱{kpis.volume}</b>
-              <small>Transaction Volume</small>
-            </div>
-          </div>
-
-          <div className="admin-kpi-card">
-            <div className="admin-kpi-icon" style={{ background: 'rgba(245,158,11,0.14)', color: '#d97706' }}>
-              <i className="fa-solid fa-clipboard-check" />
-            </div>
-            <div>
-              <b>{kpis.pendingReview}</b>
-              <small>Pending Review</small>
+              <b>{summary ? formatPhpMinor(summary.codCollectedMinor) : '₱0'}</b>
+              <small>COD Collected ({summary?.codCollectionCount ?? 0})</small>
             </div>
           </div>
         </div>
@@ -395,7 +377,7 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                 <i className="fa-solid fa-magnifying-glass" />
                 <input
                   type="text"
-                  placeholder="Search order ID, item, customer, rider..."
+                  placeholder="Search order ID, category, customer, rider..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                 />
@@ -409,51 +391,55 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                     <th>Order</th>
                     <th>Customer Info</th>
                     <th>Rider Info</th>
-                    <th>Route</th>
+                    <th>Fee / COD</th>
                     <th>Status</th>
-                    <th>Review</th>
-                    <th>Admin Controls</th>
+                    <th>Created</th>
+                    <th>Controls</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.length === 0 ? (
+                  {loading ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
-                        No orders match the selected filter.
+                        <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
+                        Loading orders from backend...
+                      </td>
+                    </tr>
+                  ) : filteredOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                        No orders found.
                       </td>
                     </tr>
                   ) : (
                     filteredOrders.map(order => {
-                      const st = STATUS_UI[order.status] || { label: order.status, cls: 'st-finding' };
-                      const cat = CATS[order.cat];
+                      const normalizedStatus = order.status === 'open' ? 'finding' : order.status;
+                      const st = STATUS_UI[normalizedStatus] || { label: order.status, cls: 'st-finding' };
+                      const cat = CATS[order.category];
+                      const quoteMinor = order.quote?.amountMinor;
                       return (
-                        <tr key={order.id}>
+                        <tr key={order.requestId}>
                           <td>
-                            <b>{order.shortId || formatOrderId(order.id)}</b> · {cat?.name || 'Order'}
-                            <span className="admin-subtext">{order.items}</span>
-                            <span className="admin-subtext">₱{(Number(order.fee) || 0) + (Number(order.tip) || 0)} · {order.payment || 'Cash'}</span>
+                            <b>{formatOrderId(order.requestId)}</b>
+                            <span className="admin-subtext">{cat?.name || order.category}</span>
                           </td>
                           <td>
-                            <b>{order.student || 'Student'}</b>
+                            <b>{order.customer?.name || 'Student'}</b>
                             <span className="admin-subtext">
                               <i className="fa-solid fa-phone" style={{ fontSize: 10, marginRight: 4 }} />
-                              {order.phone || 'No phone'}
+                              {order.customer?.phone || 'No phone'}
                             </span>
-                            {order.studentEmail && (
-                              <span className="admin-subtext">{order.studentEmail}</span>
-                            )}
+                            <span className="admin-subtext" style={{ fontSize: 11 }}>{order.customer?.id || ''}</span>
                           </td>
                           <td>
-                            {order.courierName ? (
+                            {order.courier ? (
                               <>
-                                <b>{order.courierName}</b>
-                                <span className="admin-subtext">{order.courierId || 'Assigned Rider'}</span>
-                                {order.courierPhone && (
-                                  <span className="admin-subtext">
-                                    <i className="fa-solid fa-phone" style={{ fontSize: 10, marginRight: 4 }} />
-                                    {order.courierPhone}
-                                  </span>
-                                )}
+                                <b>{order.courier.name || 'Assigned Rider'}</b>
+                                <span className="admin-subtext">
+                                  <i className="fa-solid fa-phone" style={{ fontSize: 10, marginRight: 4 }} />
+                                  {order.courier.phone || 'No phone'}
+                                </span>
+                                <span className="admin-subtext" style={{ fontSize: 11 }}>{order.courier.id}</span>
                               </>
                             ) : (
                               <span className="admin-subtext" style={{ color: '#d97706', fontWeight: 800 }}>
@@ -462,16 +448,15 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                             )}
                           </td>
                           <td>
-                            <b>{order.pickup}</b>
-                            <span className="admin-subtext">→ {order.dropoff}</span>
+                            <b>{quoteMinor !== undefined ? formatPhpMinor(quoteMinor) : '—'}</b>
+                            <span className="admin-subtext">COD: {order.codStatus || 'not_collected'}</span>
                           </td>
                           <td>
                             <span className={`status ${st.cls}`}>{st.label}</span>
                           </td>
                           <td>
-                            <span className={`admin-review-pill ${order.reviewed ? 'reviewed' : 'pending'}`}>
-                              <i className={`fa-solid ${order.reviewed ? 'fa-check-double' : 'fa-clock'}`} />
-                              {order.reviewed ? 'Reviewed' : 'Needs Review'}
+                            <span className="admin-subtext" style={{ marginTop: 0 }}>
+                              {formatDateTime(order.createdAt)}
                             </span>
                           </td>
                           <td>
@@ -481,38 +466,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                                 className="admin-btn-sm primary"
                                 onClick={() => openReviewModal(order)}
                               >
-                                <i className="fa-solid fa-sliders" /> Manage
+                                <i className="fa-solid fa-sliders" /> Review
                               </button>
-                              {!order.reviewed && (
-                                <button
-                                  type="button"
-                                  className="admin-btn-sm"
-                                  onClick={() =>
-                                    handleQuickAction(
-                                      order,
-                                      { reviewed: true },
-                                      `Order ${order.shortId || formatOrderId(order.id)} marked as reviewed.`
-                                    )
-                                  }
-                                >
-                                  <i className="fa-solid fa-check" /> Approve
-                                </button>
-                              )}
-                              {order.status !== 'cancelled' && order.status !== 'delivered' && (
-                                <button
-                                  type="button"
-                                  className="admin-btn-sm danger"
-                                  onClick={() =>
-                                    handleQuickAction(
-                                      order,
-                                      { status: 'cancelled', reviewed: true },
-                                      `Order ${order.shortId || formatOrderId(order.id)} cancelled by admin.`
-                                    )
-                                  }
-                                >
-                                  Cancel
-                                </button>
-                              )}
                             </div>
                           </td>
                         </tr>
@@ -530,7 +485,7 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
           <>
             <div className="admin-toolbar">
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {['all', 'settled', 'pending', 'voided'].map(f => (
+                {['all', 'collected', 'pending', 'settled'].map(f => (
                   <button
                     key={f}
                     type="button"
@@ -540,22 +495,12 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                     {f.charAt(0).toUpperCase() + f.slice(1)}
                   </button>
                 ))}
-                {['all', 'Cash', 'E-Wallet'].map(pm => (
-                  <button
-                    key={pm}
-                    type="button"
-                    className={`filterchip${paymentFilter === pm ? ' active' : ''}`}
-                    onClick={() => setPaymentFilter(pm)}
-                  >
-                    {pm === 'all' ? 'All Methods' : pm}
-                  </button>
-                ))}
               </div>
               <div className="admin-search">
                 <i className="fa-solid fa-magnifying-glass" />
                 <input
                   type="text"
-                  placeholder="Search TXN ID, customer, rider..."
+                  placeholder="Search collection ID, request ID, customer, rider..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                 />
@@ -566,54 +511,45 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Transaction ID</th>
+                    <th>Collection ID</th>
                     <th>Order</th>
-                    <th>Date &amp; Time</th>
+                    <th>Collected At</th>
                     <th>Customer</th>
                     <th>Rider</th>
-                    <th>Method</th>
-                    <th>Fee / Tip</th>
-                    <th>Total</th>
-                    <th>Settlement</th>
+                    <th>Amount</th>
+                    <th>Courier Share</th>
+                    <th>Platform Share</th>
+                    <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTransactions.length === 0 ? (
+                  {loading ? (
                     <tr>
                       <td colSpan={9} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
-                        No transactions found.
+                        <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
+                        Loading transactions from backend...
+                      </td>
+                    </tr>
+                  ) : filteredTransactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                        No COD collection transactions found.
                       </td>
                     </tr>
                   ) : (
                     filteredTransactions.map(t => (
-                      <tr key={t.txnId}>
-                        <td><b>{t.txnId}</b></td>
-                        <td>{t.shortId}</td>
-                        <td><span className="admin-subtext" style={{ marginTop: 0 }}>{t.date}</span></td>
+                      <tr key={t.id}>
+                        <td><b>{formatOrderId(t.id)}</b></td>
+                        <td>{formatOrderId(t.requestId)}</td>
+                        <td><span className="admin-subtext" style={{ marginTop: 0 }}>{formatDateTime(t.collectedAt)}</span></td>
+                        <td><b>{t.customer?.name || 'Student'}</b></td>
+                        <td>{t.courier?.name || '—'}</td>
+                        <td><b>{formatPhpMinor(t.amountMinor)}</b></td>
+                        <td>{formatPhpMinor(t.courierShareMinor)}</td>
+                        <td>{formatPhpMinor(t.platformShareMinor)}</td>
                         <td>
-                          <b>{t.customer}</b>
-                          <span className="admin-subtext">{t.customerPhone}</span>
-                        </td>
-                        <td>{t.rider}</td>
-                        <td>
-                          <span className="badge bg-info">
-                            <i className={`fa-solid ${t.payment === 'E-Wallet' ? 'fa-wallet' : 'fa-money-bill-wave'}`} />
-                            {t.payment}
-                          </span>
-                        </td>
-                        <td>₱{t.fee} + ₱{t.tip}</td>
-                        <td><b>₱{t.total}</b></td>
-                        <td>
-                          <span
-                            className={`status ${
-                              t.settlement === 'settled'
-                                ? 'st-delivered'
-                                : t.settlement === 'voided'
-                                ? 'st-cancelled'
-                                : 'st-finding'
-                            }`}
-                          >
-                            {t.settlement.charAt(0).toUpperCase() + t.settlement.slice(1)}
+                          <span className={`status ${t.status === 'collected' || t.status === 'settled' ? 'st-delivered' : 'st-finding'}`}>
+                            {t.status}
                           </span>
                         </td>
                       </tr>
@@ -630,46 +566,51 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
           <div className="admin-directory-grid">
             <div className="panel">
               <div className="panel-head">
-                <h2>Authorized Customer Records ({customerDirectory.length})</h2>
+                <h2>Customers ({customers.length})</h2>
               </div>
-              {customerDirectory.map(c => (
-                <div key={c.name} className="mrowz">
-                  <div className="avatar" style={{ width: 42, height: 42, fontSize: 13 }}>
-                    {c.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+              {customers.length === 0 ? (
+                <p style={{ color: 'var(--muted)', fontSize: 13.5, padding: '12px 0' }}>No customer records loaded.</p>
+              ) : (
+                customers.map(c => (
+                  <div key={c.id} className="mrowz">
+                    <div className="avatar" style={{ width: 42, height: 42, fontSize: 13 }}>
+                      {c.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="grow">
+                      <b>{c.name}</b>
+                      <small>{c.phone} · {c.id}</small>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <b style={{ fontSize: 13 }}>{c.orderCount} orders</b>
+                    </div>
                   </div>
-                  <div className="grow">
-                    <b>{c.name}</b>
-                    <small>{c.email} · {c.phone}</small>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <b style={{ fontSize: 13 }}>{c.orderCount} orders</b>
-                    <small style={{ display: 'block', color: 'var(--muted)' }}>₱{c.spent} total</small>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             <div className="panel">
               <div className="panel-head">
-                <h2>Registered Knight Riders ({KNOWN_RIDERS.length})</h2>
+                <h2>Riders ({riders.length})</h2>
               </div>
-              {KNOWN_RIDERS.map(r => (
-                <div key={r.id} className="mrowz">
-                  <div className="avatar" style={{ width: 42, height: 42, fontSize: 13, background: 'var(--navy)', color: 'var(--yellow)' }}>
-                    {r.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+              {riders.length === 0 ? (
+                <p style={{ color: 'var(--muted)', fontSize: 13.5, padding: '12px 0' }}>No rider records loaded.</p>
+              ) : (
+                riders.map(r => (
+                  <div key={r.id} className="mrowz">
+                    <div className="avatar" style={{ width: 42, height: 42, fontSize: 13, background: 'var(--navy)', color: 'var(--yellow)' }}>
+                      {r.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="grow">
+                      <b>{r.name}</b>
+                      <small>{r.phone} · {r.id}</small>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <b style={{ fontSize: 13 }}>{r.tripCount} assigned</b>
+                      <small style={{ display: 'block', color: 'var(--muted)' }}>{r.deliveredCount} delivered</small>
+                    </div>
                   </div>
-                  <div className="grow">
-                    <b>{r.name} <span style={{ fontSize: 11, color: 'var(--muted)' }}>({r.id})</span></b>
-                    <small>{r.email} · {r.phone}</small>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span className={`status ${r.status === 'Online' ? 'st-delivered' : r.status === 'Busy' ? 'st-accepted' : 'st-cancelled'}`}>
-                      {r.status}
-                    </span>
-                    <small style={{ display: 'block', color: 'var(--muted)', marginTop: 3 }}>{r.trips} trips</small>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}
@@ -677,18 +618,18 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
 
       {/* ORDER REVIEW & MANAGEMENT MODAL */}
       {selectedOrder && (
-        <div className="admin-modal-backdrop" onClick={() => setSelectedOrderId(null)}>
+        <div className="admin-modal-backdrop" onClick={() => setSelectedOrder(null)}>
           <div className="admin-modal" onClick={e => e.stopPropagation()}>
             <div className="admin-modal-head">
               <div>
                 <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                  Order Review &amp; Dispatch Control
+                  Order Review
                 </span>
                 <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 20, marginTop: 2 }}>
-                  {selectedOrder.shortId || formatOrderId(selectedOrder.id)} · {selectedOrder.items}
+                  {formatOrderId(selectedOrder.requestId)} · {CATS[selectedOrder.category]?.name || selectedOrder.category}
                 </h2>
               </div>
-              <button className="admin-btn-sm" type="button" onClick={() => setSelectedOrderId(null)}>
+              <button className="admin-btn-sm" type="button" onClick={() => setSelectedOrder(null)}>
                 <i className="fa-solid fa-xmark" />
               </button>
             </div>
@@ -696,87 +637,111 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
             <div className="admin-info-grid">
               <div className="admin-info-box">
                 <h4>Customer Information</h4>
-                <b>{selectedOrder.student || 'Student'}</b>
-                <span className="admin-subtext">{selectedOrder.studentEmail || 'No email on file'}</span>
-                <span className="admin-subtext">{selectedOrder.phone || 'No phone provided'}</span>
+                <b>{selectedOrder.customer?.name || 'Student'}</b>
+                <span className="admin-subtext">{selectedOrder.customer?.phone || 'No phone provided'}</span>
+                <span className="admin-subtext">{selectedOrder.customer?.id || '—'}</span>
               </div>
 
               <div className="admin-info-box">
                 <h4>Assigned Rider Information</h4>
-                <b>{selectedOrder.courierName || 'Unassigned'}</b>
-                <span className="admin-subtext">{selectedOrder.courierId || 'No rider ID'}</span>
-                <span className="admin-subtext">{selectedOrder.courierPhone || 'No rider phone'}</span>
+                <b>{selectedOrder.courier?.name || 'Unassigned'}</b>
+                <span className="admin-subtext">{selectedOrder.courier?.phone || 'No rider phone'}</span>
+                <span className="admin-subtext">{selectedOrder.courier?.id || '—'}</span>
               </div>
             </div>
 
+            {/* Lifecycle Controls */}
             <div className="admin-info-box" style={{ marginBottom: 16 }}>
-              <h4>Route &amp; Order Notes</h4>
-              <div><b>Pickup:</b> {selectedOrder.pickup} &nbsp;→&nbsp; <b>Drop-off:</b> {selectedOrder.dropoff}</div>
-              <div style={{ marginTop: 6, fontSize: 13, color: 'var(--muted)' }}>
-                <b>Student Notes:</b> {selectedOrder.notes || 'None'}
+              <h4>Order Controls</h4>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {selectedOrder.status === 'open' && (
+                  <button
+                    type="button"
+                    className="admin-btn-sm primary"
+                    disabled={submittingAction}
+                    onClick={() => handleLifecycleAction(selectedOrder, 'accept')}
+                  >
+                    <i className="fa-solid fa-check" /> Accept Order
+                  </button>
+                )}
+                {selectedOrder.status === 'accepted' && (
+                  <button
+                    type="button"
+                    className="admin-btn-sm primary"
+                    disabled={submittingAction}
+                    onClick={() => handleLifecycleAction(selectedOrder, 'start')}
+                  >
+                    <i className="fa-solid fa-person-running" /> Start Delivery
+                  </button>
+                )}
+                {selectedOrder.status === 'in_progress' && (
+                  <button
+                    type="button"
+                    className="admin-btn-sm primary"
+                    disabled={submittingAction}
+                    onClick={() => handleLifecycleAction(selectedOrder, 'mark_delivered')}
+                  >
+                    <i className="fa-solid fa-circle-check" /> Mark Delivered
+                  </button>
+                )}
+                {!['open', 'accepted', 'in_progress'].includes(selectedOrder.status) && (
+                  <span className="admin-subtext" style={{ marginTop: 0 }}>
+                    Current status: <b>{selectedOrder.status}</b> (COD: {selectedOrder.codStatus || 'not_collected'})
+                  </span>
+                )}
               </div>
             </div>
 
-            <form onSubmit={handleSaveReview}>
-              <div className="admin-info-grid">
-                <div className="field" style={{ marginTop: 0 }}>
-                  <label>Order Status</label>
-                  <select
-                    className="input"
-                    value={editStatus}
-                    onChange={e => setEditStatus(e.target.value)}
-                  >
-                    <option value="finding">Finding Rider (Open)</option>
-                    <option value="accepted">Courier Accepted</option>
-                    <option value="in_progress">In Progress / On the Way</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
+            {/* Event History */}
+            <div className="admin-info-box" style={{ marginBottom: 16 }}>
+              <h4>Order Timeline</h4>
+              {loadingEvents ? (
+                <span className="admin-subtext">Loading events...</span>
+              ) : orderEvents.length === 0 ? (
+                <span className="admin-subtext">No events recorded.</span>
+              ) : (
+                orderEvents.map(ev => (
+                  <div key={ev.id} style={{ fontSize: 12.5, padding: '4px 0', borderBottom: '1px solid var(--line)' }}>
+                    <b>{ev.eventType}</b> ({ev.fromStatus || '—'} → {ev.toStatus || '—'})
+                    <span className="admin-subtext" style={{ marginTop: 0 }}>{formatDateTime(ev.createdAt)}</span>
+                  </div>
+                ))
+              )}
+            </div>
 
-                <div className="field" style={{ marginTop: 0 }}>
-                  <label>Assign / Reassign Rider</label>
-                  <select
-                    className="input"
-                    value={editRiderId}
-                    onChange={e => setEditRiderId(e.target.value)}
-                  >
-                    <option value="">-- Unassigned --</option>
-                    {KNOWN_RIDERS.map(r => (
-                      <option key={r.id} value={r.id}>
-                        {r.name} ({r.status})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="field">
-                <label>Admin Review Note</label>
+            {/* Report / Flag Issue */}
+            <form onSubmit={handleSubmitIssue}>
+              <div className="field" style={{ marginTop: 0 }}>
+                <label>Flag / Report Order Issue</label>
+                <select
+                  className="input"
+                  value={issueReason}
+                  onChange={e => setIssueReason(e.target.value)}
+                  style={{ marginBottom: 8 }}
+                >
+                  <option value="delay">Delivery Delay</option>
+                  <option value="wrong_item">Wrong Item</option>
+                  <option value="damaged_item">Damaged Item</option>
+                  <option value="customer_unreachable">Customer Unreachable</option>
+                  <option value="runner_no_show">Rider No Show</option>
+                  <option value="other">Other</option>
+                </select>
                 <textarea
                   className="input"
                   rows={2}
-                  placeholder="Add verification or dispute resolution notes..."
-                  value={editNote}
-                  onChange={e => setEditNote(e.target.value)}
+                  placeholder="Describe the review or issue note..."
+                  value={issueDescription}
+                  onChange={e => setIssueDescription(e.target.value)}
+                  required
                 />
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={editReviewed}
-                  onChange={e => setEditReviewed(e.target.checked)}
-                />
-                Mark this order as reviewed &amp; verified by Admin
-              </label>
-
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-                <button type="button" className="admin-btn-sm" onClick={() => setSelectedOrderId(null)}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
+                <button type="button" className="admin-btn-sm" onClick={() => setSelectedOrder(null)}>
                   Close
                 </button>
-                <button type="submit" className="admin-btn-sm primary" style={{ padding: '10px 18px', fontSize: 13 }}>
-                  <i className="fa-solid fa-floppy-disk" /> Save Changes
+                <button type="submit" className="admin-btn-sm primary" disabled={submittingAction}>
+                  <i className="fa-solid fa-flag" /> Submit Issue
                 </button>
               </div>
             </form>

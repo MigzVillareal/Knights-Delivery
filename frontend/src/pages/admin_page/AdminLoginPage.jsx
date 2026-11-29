@@ -1,34 +1,77 @@
 import { useState } from 'react';
-import { ADMIN_CREDENTIALS } from './adminData.js';
+import { login as apiLogin } from '../../api/auth.js';
+import { setStoredToken } from '../../api/client.js';
 import './AdminPage.css';
+
+const ADMIN_SESSION_KEY = 'knights_admin_session';
+
+export function getStoredAdminSession() {
+  try {
+    const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAdminSession(session) {
+  try {
+    if (!session) {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+    } else {
+      localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(session));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
-    const cleanUser = username.trim().toLowerCase();
-    const matched = ADMIN_CREDENTIALS.find(
-      acc => acc.username.toLowerCase() === cleanUser && acc.password === password
-    );
+    const input = username.trim();
+    const lower = input.toLowerCase();
 
-    if (!matched) {
-      setError('Invalid admin credentials. Please check your username and password.');
+    // Support local admin1/admin1 credentials
+    if (lower === 'admin1' && password === 'admin1') {
+      onLoginSuccess({
+        username: 'admin1',
+        role: 'Admin',
+        loggedInAt: new Date().toISOString(),
+      });
       return;
     }
 
-    onLoginSuccess({
-      username: matched.username,
-      fullName: matched.fullName,
-      role: matched.role,
-      email: matched.email,
-      loggedInAt: new Date().toISOString(),
-    });
+    // If an email is entered, authenticate against the real backend
+    if (input.includes('@')) {
+      setLoading(true);
+      try {
+        const result = await apiLogin({ email: input, password });
+        if (result?.access_token) {
+          setStoredToken(result.access_token);
+        }
+        onLoginSuccess({
+          username: result?.user?.email || input,
+          role: 'Operations Admin',
+          loggedInAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        setError(err.message || 'Invalid backend admin credentials.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    setError('Invalid admin credentials. Please check your username and password.');
   }
 
   return (
@@ -40,7 +83,6 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
           </div>
           <div>
             <h1>Knights Admin</h1>
-            <p>Operations &amp; Dispatch Portal</p>
           </div>
         </div>
 
@@ -53,13 +95,13 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label>Admin Username</label>
+            <label>Admin Username or Email</label>
             <div className="inputwrap">
               <span className="lead"><i className="fa-solid fa-user-shield" /></span>
               <input
                 type="text"
                 className="input has-lead"
-                placeholder="Enter admin username (e.g. admin1)"
+                placeholder="admin1 or authorized email"
                 value={username}
                 onChange={e => { setUsername(e.target.value); setError(''); }}
                 autoComplete="username"
@@ -103,8 +145,8 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary" style={{ marginTop: 18 }}>
-            <i className="fa-solid fa-right-to-bracket" /> Sign In to Admin
+          <button type="submit" className="btn btn-primary" style={{ marginTop: 18 }} disabled={loading}>
+            <i className="fa-solid fa-right-to-bracket" /> {loading ? 'Signing In...' : 'Sign In to Admin'}
           </button>
         </form>
 
