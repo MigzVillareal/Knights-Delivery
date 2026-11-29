@@ -35,9 +35,9 @@
 | `POST` | `/api/v1/requests/{requestId}/issues` | Reports an issue for a customer-owned or assigned request. | Customer or assigned runner bearer token |
 | `GET` | `/api/v1/requests/{requestId}/events` | Reads request history for the customer or assigned runner. | Customer or assigned runner bearer token |
 
-Operations endpoints remain unimplemented. Supabase-backed routes return `503 SUPABASE_NOT_CONFIGURED` until the project URL and publishable key are configured.
+Operations endpoints are implemented as described in the Phase 6 section below. Supabase-backed routes return `503 SUPABASE_NOT_CONFIGURED` until the project URL and publishable key are configured.
 
-`GET /api/v1/requests/policy` returns the current fee values and a `postingEnabled` boolean. The initial pilot price is exactly ₱25, allocated ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery. The approved named service area is Ateneo de Naga University and Ateneo Avenue. The database records the fee and pilot approvals; posting still requires the separate settlement-policy approval. The exact geographic boundary, higher-fee calculation, and payment collection are not implemented.
+`GET /api/v1/requests/policy` returns the current fee values and a `postingEnabled` boolean. The initial pilot price is exactly ₱25, allocated ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery. The approved named service area is Ateneo de Naga University and Ateneo Avenue. Migration `20261129150000_approve_manual_cod_settlement.sql` records the approved COD handling policy and approves request posting when applied after the preceding policy migrations. Exact geographic boundaries and higher-fee calculation are not implemented.
 
 ### Frontend and product documents
 
@@ -62,7 +62,7 @@ Authorization: Bearer <supabase-access-token>
 
 The API validates the token and derives the user identity from its verified subject (`sub`). It must not accept a client-supplied user ID as proof of identity. This contract does not add Express password endpoints.
 
-All signed-in accounts can use customer and courier endpoints. Operations access remains unimplemented and must not be inferred from a client-side role choice.
+All signed-in accounts can use customer and courier endpoints. Operations access is restricted to IDs provisioned server-side in `public.operations_admins`; it must not be inferred from a client-side role choice.
 
 ### JSON response and errors
 
@@ -121,7 +121,7 @@ Pagination uses `limit` and an opaque `cursor`. The maximum page size and sort o
 
 ## Versioned routes
 
-Routes labeled implemented below are available in the Express API. Operations routes remain proposed and unimplemented.
+Routes labeled implemented below are available in the Express API. Operations APIs are backend endpoints; the current frontend mockup is not connected to them.
 
 ### Auth context and profile
 
@@ -181,6 +181,7 @@ The exact GBox domain is not approved in project documentation, so `public.stude
 | `GET /api/v1/requests/{requestId}` | Request owner | Implemented in B4. Other callers and missing IDs receive the same `404`. |
 | `POST /api/v1/requests/{requestId}/cancel` | Request owner; operations | Request cancellation when current state and policy allow it. |
 | `POST /api/v1/requests/{requestId}/confirm-completion` | Request owner | Confirm completion if the chosen lifecycle requires customer confirmation. |
+| `POST /api/v1/requests/{requestId}/cod/collection` | Assigned courier | Implemented in Phase 7. Record customer cash collection after delivery, using the server-stored ₱25 quote and ₱21/₱4 allocation. |
 | `POST /api/v1/requests/{requestId}/issues` | Customer or assigned runner | Implemented in B5; stores the issue in request history. |
 
 Proposed create body:
@@ -207,7 +208,7 @@ Proposed create body:
 
 This is a shape example only; `ABC` is a placeholder currency code. The implemented validator accepts a lowercase category identifier without deciding the approved category list. `customerEstimate` is optional, retained only as the customer-provided estimate, and never authoritative. It is separate from the delivery-fee quote and does not affect courier compensation.
 
-The approved initial pilot allocation is ₱25: courier share ₱21 (84%) and Knights Delivery share ₱4 (16%), before payment-processing costs and applicable taxes. The implemented quote uses exactly ₱25 and does not calculate a higher fee. The approved named service area is Ateneo de Naga University and Ateneo Avenue; precise geographic boundaries are not yet enforced. The database records fee, minimum-only pricing, and named pilot-area approval. Posting remains disabled until settlement policy is also approved. The customer estimate never sets the delivery fee or courier share.
+The approved initial pilot allocation is ₱25: courier share ₱21 (84%) and Knights Delivery share ₱4 (16%). For COD, the courier collects ₱25 cash from the customer, keeps ₱21, and remits ₱4 to Knights Delivery in cash or GCash outside the application. The application records the customer's cash payment only; it does not initiate or track the courier's remittance. Migration `20261129150000_approve_manual_cod_settlement.sql` records this settlement rule. Once migrations through this one are applied, request posting is enabled, subject to the request validation and existing account requirements. The implemented quote uses exactly ₱25 and does not calculate a higher fee. The approved named service area is Ateneo de Naga University and Ateneo Avenue; precise geographic boundaries are not yet enforced. The customer estimate never sets the delivery fee or courier share.
 
 Proposed request response:
 
@@ -317,20 +318,21 @@ Issue body:
 
 The current prototype status names (`finding`, `accepted`, `picked`, `on_way`, `arriving`, `delivered`, `cancelled`) are UI mock states. They are not backend states and need an explicit mapping before frontend integration.
 
-### Operations
+### Operations (Phase 6)
 
-Operations access is restricted to a server-controlled `operations` capability; clients cannot grant it to themselves.
+Operations access is limited to user IDs provisioned in `public.operations_admins` by a trusted database operator. Users cannot promote themselves. Since operations responses include personal contact information, provision only trusted operators.
 
 | Method and path | Auth | Purpose |
 |---|---|---|
-| `GET /api/v1/operations/runner-applications?status=&limit=&cursor=` | Operations | Review applications. |
-| `POST /api/v1/operations/runner-applications/{applicationId}/decision` | Operations | Approve, reject, or request more information, if those outcomes are adopted. |
-| `GET /api/v1/operations/requests?status=&limit=&cursor=` | Operations | Search requests under an approved access policy. |
-| `GET /api/v1/operations/issues?status=&limit=&cursor=` | Operations | Review open issues. |
-| `POST /api/v1/operations/issues/{issueId}/resolution` | Operations | Record an authorized resolution. |
-| `GET /api/v1/operations/summary` | Operations | Return only agreed operational counts. |
+| `GET /api/v1/operations/summary` | Provisioned operations user | Request totals by broad status and COD collection totals. |
+| `GET /api/v1/operations/requests?limit=50` | Provisioned operations user | Recent request status, customer/courier identity and phone, fee quote, and COD status. `limit` must be 1–100. |
+| `GET /api/v1/operations/cod-collections?limit=50` | Provisioned operations user | COD customer collection records and fixed fee allocation. `limit` must be 1–100. |
 
-Decision, resolution, search, retention, audit-log, and dashboard fields are intentionally unspecified until operator needs and access policy are agreed. Operations actions should record actor, timestamp, and reason in an audit trail once audit requirements are decided.
+The admin APIs are implemented in the backend, but there is no connected frontend admin dashboard yet. Operator provisioning is performed manually in the Supabase SQL editor by a trusted project operator, for example: `insert into public.operations_admins (user_id) values ('<AUTH_USER_UUID>');` after verifying the account UUID. The endpoints expose operational records only; cancellation, customer completion confirmation, and issue resolution remain unavailable.
+
+### COD collection (Phase 7)
+
+The assigned courier can call `POST /api/v1/requests/{requestId}/cod/collection` after marking the request delivered. Send an empty body or `{}`. The database verifies assignment, delivered state, and the immutable ₱25 PHP quote with ₱21 courier share and ₱4 Knights Delivery share. The server records one `cod_collections` row and one `cod_cash_collected` request event; retries are idempotent. It records that the courier collected the customer's ₱25 in cash. The courier's subsequent remittance of ₱4 to Knights Delivery by cash or GCash is external to the application and has no record or workflow here. COD collection is separate from delivery-photo proof, which remains a separate implementation item.
 
 ## Validation and behavioral rules for implementation
 
@@ -353,8 +355,8 @@ No values below are set by this API proposal. Product/operations must decide the
 4. Runner application fields, reviewer roles, approval/denial outcomes, reapplication rules, and availability requirements.
 5. Required customer profile fields, phone collection/verification, and customer identity requirements.
 6. The rule for delivery fees above ₱25, item-cost treatment/reconciliation, tax treatment, processing-fee treatment, cancellation charges, and when a quote is binding.
-7. Higher-fee calculation beyond the initial pilot’s approved flat ₱25 price. Request posting still stays disabled until settlement policy is approved.
-8. Payment methods, payment provider, authorization/capture timing, settlement cadence, refunds, failed payments, and cash handling.
+7. Higher-fee calculation beyond the initial pilot’s approved flat ₱25 price.
+8. Refunds, failed deliveries, and any future changes to the approved COD cash-handling rule.
 9. Cancellation eligibility/cutoffs, cancellation fees, refunds, and who can cancel at each state.
 10. Lifecycle semantics, runner/customer confirmation requirements, completion timing, issue states, resolution authority, and service-level expectations.
 11. Number of simultaneous active assignments per runner, queue ordering, request expiry, reassignment, and runner no-show handling.
@@ -367,4 +369,4 @@ No values below are set by this API proposal. Product/operations must decide the
 
 ## Implementation boundary for B1–B5
 
-B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added a restricted open queue, atomic acceptance, assigned requests, two runner lifecycle actions, issue reporting, and request event history. Courier access is available to any authenticated account. A temporary bypass opens new and existing policy-pending requests and records the release in request history. The approved ₱25 fee and named initial area are now recorded by migration; settlement approval remains a separate policy flag. Operations decisions, cancellation, customer completion confirmation, issue resolution, payment, and full frontend workflow remain unimplemented.
+B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added courier queue, acceptance, lifecycle, issue reporting, and request event history. Any authenticated account may use courier features. Phases 6 and 7 add database-protected operations summary/request/COD views and an idempotent customer-COD cash collection record for delivered requests. The ₱25 fee and named pilot area are approved; the manual COD allocation is ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery, with remittance outside the application. Applying migration `20261129150000_approve_manual_cod_settlement.sql` enables request posting after preceding migrations. The frontend mockup is still not integrated with these backend APIs; there is no admin UI, delivery-photo proof integration, cancellation, customer completion confirmation, or issue resolution workflow.
