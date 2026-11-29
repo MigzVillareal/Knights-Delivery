@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import buildingImg from '../../image/building.png';
 
-export default function GatePage({ onLogin, onSignup, loading }) {
+export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
   const [form, setForm] = useState('login');
 
   // Login state
@@ -117,6 +117,10 @@ export default function GatePage({ onLogin, onSignup, loading }) {
               <div className="authfoot">
                 New to Knights Delivery?{' '}
                 <button className="link" type="button" onClick={() => { setForm('signup'); setLoginError(''); }}>Sign Up</button>
+              </div>
+              <div className="authfoot" style={{ marginTop: 8 }}>
+                Are you an admin?{' '}
+                <button className="link" type="button" onClick={() => onAdminClick && onAdminClick()}>Login Admin</button>
               </div>
             </>
           ) : (

@@ -86,10 +86,8 @@ function getInitialPage() {
 }
 
 export default function App() {
-  const [isAdminRoute, setIsAdminRoute] = useState(() =>
-    typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin'
-  );
   const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
+  const [adminMode, setAdminMode] = useState(() => Boolean(getStoredAdminSession()));
   const [state, setState] = useState(() => getInitialState());
   const [page, setPage] = useState(() => getInitialPage());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -97,14 +95,6 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', icon: 'fa-circle-check' });
-
-  useEffect(() => {
-    function handlePopState() {
-      setIsAdminRoute(window.location.pathname.replace(/\/+$/, '') === '/admin');
-    }
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
 
   // Sync dark mode class on document body
   useEffect(() => {
@@ -656,19 +646,20 @@ export default function App() {
   function handleAdminLogin(session) {
     setStoredAdminSession(session);
     setAdminSession(session);
+    setAdminMode(true);
   }
 
   function handleAdminSignOut() {
     setStoredAdminSession(null);
     setAdminSession(null);
+    setAdminMode(false);
   }
 
   function handleBackToApp() {
-    window.history.pushState({}, '', '/');
-    setIsAdminRoute(false);
+    setAdminMode(false);
   }
 
-  if (isAdminRoute) {
+  if (adminMode) {
     return (
       <div className="app-root">
         {!adminSession ? (
@@ -697,7 +688,12 @@ export default function App() {
       </div>
 
       {!state.loggedIn ? (
-        <GatePage onLogin={handleLogin} onSignup={handleSignup} loading={state.loadingProfile} />
+        <GatePage
+          onLogin={handleLogin}
+          onSignup={handleSignup}
+          onAdminClick={() => setAdminMode(true)}
+          loading={state.loadingProfile}
+        />
       ) : (
         <div className="shell">
           <Sidebar
