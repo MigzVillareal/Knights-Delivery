@@ -15,3 +15,18 @@ export const updateOwnProfile = async (supabaseApi, userId, token, update) => {
   const row = await supabaseApi.saveProfile(userId, token, update);
   return toProfile(row, userId);
 };
+
+const toStudentVerification = (status) => ({
+  emailVerified: status.emailVerified === true,
+  gboxDomainConfigured: status.gboxDomainConfigured === true,
+  gboxEmailMatches: status.gboxEmailMatches === true,
+  studentIdStatus: status.studentIdStatus || 'not_submitted',
+  studentIdLastFour: status.studentIdLastFour ?? null,
+  submittedAt: status.submittedAt ?? null
+});
+
+export const getOwnStudentVerification = async (supabaseApi, _userId, token) =>
+  toStudentVerification(await supabaseApi.getStudentVerification(token));
+
+export const submitOwnStudentId = async (supabaseApi, _userId, token, _email, _emailVerified, studentId) =>
+  toStudentVerification(await supabaseApi.submitStudentId(token, studentId));

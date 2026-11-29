@@ -25,7 +25,7 @@ export const createApp = (config, { supabaseApi = createSupabaseApi(config) } = 
       callback(null, false);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id']
   }));
   app.use(express.json({ limit: config.jsonBodyLimit }));

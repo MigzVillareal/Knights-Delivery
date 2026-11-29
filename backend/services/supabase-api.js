@@ -1,5 +1,5 @@
 const PROFILE_COLUMNS = 'id,display_name,phone,created_at,updated_at';
-const REQUEST_COLUMNS = 'id,customer_id,assigned_runner_id,category,item_details,pickup_address,pickup_instructions,dropoff_address,dropoff_instructions,handoff_note,customer_estimate_minor,customer_estimate_currency,status,created_at,updated_at';
+const REQUEST_COLUMNS = 'id,customer_id,assigned_runner_id,category,item_details,pickup_address,pickup_instructions,dropoff_address,dropoff_instructions,handoff_note,customer_estimate_minor,customer_estimate_currency,fee_snapshot,status,created_at,updated_at';
 
 export class SupabaseApiError extends Error {
   constructor(message, { status = 503, code = 'SUPABASE_UNAVAILABLE' } = {}) {
@@ -63,6 +63,22 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
         });
       }
       if (data?.code === 'P0001') {
+        const studentErrors = {
+          STUDENT_GBOX_DOMAIN_NOT_CONFIGURED: [503, 'GBOX_DOMAIN_NOT_CONFIGURED'],
+          STUDENT_EMAIL_NOT_VERIFIED: [403, 'EMAIL_VERIFICATION_REQUIRED'],
+          STUDENT_GBOX_EMAIL_REQUIRED: [403, 'GBOX_EMAIL_REQUIRED'],
+          STUDENT_ID_ALREADY_SUBMITTED: [409, 'STUDENT_ID_ALREADY_SUBMITTED']
+        };
+        if (studentErrors[data.message]) {
+          const [status, code] = studentErrors[data.message];
+          throw new SupabaseApiError('Student verification request cannot be completed.', { status, code });
+        }
+        if (data.message === 'Request posting policy is not approved.') {
+          throw new SupabaseApiError('Request posting is disabled until the pilot, pricing, and settlement policies are approved.', {
+            status: 409,
+            code: 'POLICY_APPROVAL_REQUIRED'
+          });
+        }
         const isTransition = data.message === 'Action is not allowed from the current state';
         throw new SupabaseApiError('Request state does not allow this action.', {
           status: 409,
@@ -83,7 +99,11 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
           code: 'INVALID_TOKEN'
         });
       }
-      return { id: user.id };
+      return {
+        id: user.id,
+        email: typeof user.email === 'string' ? user.email : null,
+        emailVerified: Boolean(user.email_confirmed_at)
+      };
     },
 
     async getProfile(userId, token) {
@@ -107,6 +127,26 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
       return rows[0];
     },
 
+    async getStudentVerification(token) {
+      const status = await request('/rest/v1/rpc/get_student_verification_status', {
+        token, method: 'POST', body: {}
+      });
+      if (!status || typeof status !== 'object' || Array.isArray(status)) {
+        throw new SupabaseApiError('Supabase returned an invalid student verification response.');
+      }
+      return status;
+    },
+
+    async submitStudentId(token, studentId) {
+      const status = await request('/rest/v1/rpc/submit_student_id', {
+        token, method: 'POST', body: { p_student_id: studentId }
+      });
+      if (!status || typeof status !== 'object' || Array.isArray(status)) {
+        throw new SupabaseApiError('Supabase returned an invalid student verification response.');
+      }
+      return status;
+    },
+
     async createRequest(token, payload) {
       const rows = await request('/rest/v1/rpc/create_customer_request', {
         token,
@@ -117,6 +157,18 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
         throw new SupabaseApiError('Supabase returned an invalid request response.');
       }
       return rows[0];
+    },
+
+    async getRequestPolicy(token) {
+      const policy = await request('/rest/v1/rpc/get_request_policy_status', {
+        token,
+        method: 'POST',
+        body: {}
+      });
+      if (!policy || typeof policy !== 'object' || Array.isArray(policy)) {
+        throw new SupabaseApiError('Supabase returned an invalid request policy response.');
+      }
+      return policy;
     },
 
     async listRequests(userId, token, { limit, cursor }) {

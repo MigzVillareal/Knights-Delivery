@@ -33,6 +33,15 @@ const rowFor = (overrides = {}) => ({
   handoff_note: 'Text on arrival',
   customer_estimate_minor: 1234,
   customer_estimate_currency: 'PHP',
+  fee_snapshot: {
+    amountMinor: 2500,
+    currency: 'PHP',
+    courierShareMinor: 2100,
+    courierSharePercent: 84,
+    platformShareMinor: 400,
+    platformSharePercent: 16,
+    policyVersion: 'pilot-fee-v1'
+  },
   status: 'open',
   created_at: '2026-10-22T07:00:00.000Z',
   updated_at: '2026-10-22T07:00:00.000Z',
@@ -69,7 +78,7 @@ test('validates pagination limits and opaque owner-scoped cursors', () => {
   assert.equal(validateRequestListQuery({ cursor: 'not-a-cursor' }).error.field, 'cursor');
 });
 
-test('creates a customer request as open for the courier queue without configuring settlement', async () => {
+test('returns the database-generated minimum fee and 21/4 allocation on a created request', async () => {
   let createCall;
   const api = {
     async verifyAccessToken(token) { assert.equal(token, 'customer-token'); return { id: ownerId }; },
@@ -91,7 +100,15 @@ test('creates a customer request as open for the courier queue without configuri
     assert.equal(data.id, requestId);
     assert.equal(data.status, 'open');
     assert.deepEqual(data.posting, { enabled: true, reason: null });
-    assert.equal(data.quote, null);
+    assert.deepEqual(data.quote, {
+      amountMinor: 2500,
+      currency: 'PHP',
+      courierShareMinor: 2100,
+      courierSharePercent: 84,
+      platformShareMinor: 400,
+      platformSharePercent: 16,
+      policyVersion: 'pilot-fee-v1'
+    });
     assert.deepEqual(data.customerEstimate, { amountMinor: 1234, currency: 'PHP' });
     assert.equal(createCall.token, 'customer-token');
     assert.deepEqual(createCall.payload, {
@@ -104,6 +121,45 @@ test('creates a customer request as open for the courier queue without configuri
       p_handoff_note: 'Text on arrival',
       p_customer_estimate_minor: 1234,
       p_customer_estimate_currency: 'PHP'
+    });
+  });
+});
+
+test('request policy endpoint returns the approved base allocation and posting state', async () => {
+  const api = {
+    async verifyAccessToken() { return { id: ownerId }; },
+    async getRequestPolicy(token) {
+      assert.equal(token, 'customer-token');
+      return {
+        posting_enabled: false,
+        currency: 'PHP',
+        minimum_delivery_fee_minor: 2500,
+        courier_share_minor: 2100,
+        courier_share_percent: 84,
+        platform_share_minor: 400,
+        platform_share_percent: 16,
+        policy_version: 'pilot-fee-v1'
+      };
+    }
+  };
+  const app = createApp(testConfig(), { supabaseApi: api });
+
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/requests/policy`, {
+      headers: { authorization: 'Bearer customer-token' }
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).data, {
+      postingEnabled: false,
+      postingReason: 'POLICY_APPROVAL_REQUIRED',
+      currency: 'PHP',
+      minimumDeliveryFeeMinor: 2500,
+      courierShareMinor: 2100,
+      courierSharePercent: 84,
+      platformShareMinor: 400,
+      platformSharePercent: 16,
+      policyVersion: 'pilot-fee-v1',
+      quote: null
     });
   });
 });
@@ -192,4 +248,19 @@ test('request REST adapter uses authenticated RPC for atomic request and event c
   assert.equal(call.url, 'https://project.example.test/rest/v1/rpc/create_customer_request');
   assert.equal(call.options.headers.Authorization, 'Bearer user-token');
   assert.deepEqual(JSON.parse(call.options.body), { p_category: 'food' });
+});
+
+test('maps a database policy gate to a stable 409 response', async () => {
+  const api = createSupabaseApi(loadConfig({
+    NODE_ENV: 'test', SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-key'
+  }), async () => Response.json({
+    code: 'P0001',
+    message: 'Request posting policy is not approved.'
+  }, { status: 400 }));
+
+  await assert.rejects(api.createRequest('user-token', { p_category: 'food' }), (error) => {
+    assert.equal(error.status, 409);
+    assert.equal(error.code, 'POLICY_APPROVAL_REQUIRED');
+    return true;
+  });
 });

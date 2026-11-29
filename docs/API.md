@@ -24,7 +24,8 @@
 | `GET` | `/api/v1/health` | Returns `{ "data": { "status": "ok", "service": "knights-delivery-api" } }`; exposes no configuration or secrets. | None |
 | `GET` | `/api/v1/profile` | Returns the caller’s own profile. | Supabase Auth bearer token |
 | `PATCH` | `/api/v1/profile` | Updates only the caller’s `displayName` and `phone`. | Supabase Auth bearer token |
-| `POST` | `/api/v1/requests` | Saves a validated customer request as `open`, making it available in the runner queue under the temporary bypass. No payable quote or settlement is configured. | Supabase Auth bearer token |
+| `GET` | `/api/v1/requests/policy` | Returns the approved minimum delivery fee allocation and whether request posting is enabled. | Supabase Auth bearer token |
+| `POST` | `/api/v1/requests` | Creates a request as `open` with a server-generated, immutable fee snapshot only after pilot, fee, minimum-only pricing, and settlement approval. Otherwise returns `409 POLICY_APPROVAL_REQUIRED`. | Supabase Auth bearer token |
 | `GET` | `/api/v1/requests?limit=&cursor=` | Lists only the caller’s requests. | Supabase Auth bearer token |
 | `GET` | `/api/v1/requests/{requestId}` | Reads only the caller’s request; other users’ or missing requests return the same `404`. | Supabase Auth bearer token |
 | `GET` | `/api/v1/runner/requests?limit=&cursor=` | Lists open requests for any signed-in user with a restricted projection. | Supabase Auth bearer token |
@@ -35,6 +36,8 @@
 | `GET` | `/api/v1/requests/{requestId}/events` | Reads request history for the customer or assigned runner. | Customer or assigned runner bearer token |
 
 Operations endpoints remain unimplemented. Supabase-backed routes return `503 SUPABASE_NOT_CONFIGURED` until the project URL and publishable key are configured.
+
+`GET /api/v1/requests/policy` returns the current fee values and a `postingEnabled` boolean. The initial pilot price is exactly ₱25, allocated ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery. The approved named service area is Ateneo de Naga University and Ateneo Avenue. The database records the fee and pilot approvals; posting still requires the separate settlement-policy approval. The exact geographic boundary, higher-fee calculation, and payment collection are not implemented.
 
 ### Frontend and product documents
 
@@ -158,6 +161,17 @@ Current profile response shape:
 
 `PATCH /api/v1/profile` accepts `displayName` and `phone` only; each may be null. Clients cannot patch user ID or operations access. Supabase Auth verifies the bearer token and the same user token scopes profile reads and writes through row-level security. A profile row is created on first update; a read before that returns null profile fields. Phone verification/requirement and collection remain unresolved.
 
+### Student verification (Phase 3)
+
+| Method and path | Auth | Purpose |
+|---|---|---|
+| `GET /api/v1/profile/student-verification` | Signed-in user | Read only the caller's email-confirmation and student-ID status. |
+| `PUT /api/v1/profile/student-verification` | Signed-in user with confirmed GBox email | Submit the caller's student ID for pending review. |
+
+`PUT` accepts only `{ "studentId": "..." }`. The API derives identity and email-confirmation state from the verified Supabase Auth token and database `auth.uid()`. It never accepts a caller-selected user ID or verification status. Raw IDs are held in a private table with no direct authenticated table grants; status responses show only the last four characters. IDs are not marked verified automatically.
+
+The exact GBox domain is not approved in project documentation, so `public.student_verification_policy.gbox_email_domain` defaults to `NULL` and submissions fail closed until an authorized operator configures it. Enable Supabase Auth **Confirm email** for email OTP/confirmation. This phase does not gate existing features; the gated feature set, review workflow, accepted ID format, resubmission, and data retention require product decisions.
+
 ### Customer requests
 
 | Method and path | Auth | Purpose |
@@ -191,7 +205,9 @@ Proposed create body:
 }
 ```
 
-This is a shape example only; `ABC` is a placeholder currency code. The implemented validator accepts a lowercase category identifier without deciding the approved category list. `customerEstimate` is optional, retained only as the customer-provided estimate, and never authoritative. The temporary bypass saves requests as `open` so they appear in the runner queue, but no payable quote, courier payout, or settlement is calculated or stored. The `customerEstimate` amount and currency do not set a payout quote.
+This is a shape example only; `ABC` is a placeholder currency code. The implemented validator accepts a lowercase category identifier without deciding the approved category list. `customerEstimate` is optional, retained only as the customer-provided estimate, and never authoritative. It is separate from the delivery-fee quote and does not affect courier compensation.
+
+The approved initial pilot allocation is ₱25: courier share ₱21 (84%) and Knights Delivery share ₱4 (16%), before payment-processing costs and applicable taxes. The implemented quote uses exactly ₱25 and does not calculate a higher fee. The approved named service area is Ateneo de Naga University and Ateneo Avenue; precise geographic boundaries are not yet enforced. The database records fee, minimum-only pricing, and named pilot-area approval. Posting remains disabled until settlement policy is also approved. The customer estimate never sets the delivery fee or courier share.
 
 Proposed request response:
 
@@ -206,13 +222,23 @@ Proposed request response:
     "dropoff": { "address": "Precise drop-off address", "instructions": null },
     "handoffNote": null,
     "customerEstimate": null,
-    "quote": null,
+    "quote": {
+      "amountMinor": 2500,
+      "currency": "PHP",
+      "courierShareMinor": 2100,
+      "courierSharePercent": 84,
+      "platformShareMinor": 400,
+      "platformSharePercent": 16,
+      "policyVersion": "pilot-fee-v1"
+    },
     "posting": { "enabled": true, "reason": null },
     "createdAt": "2026-01-01T00:00:00Z",
     "updatedAt": "2026-01-01T00:00:00Z"
   }
 }
 ```
+
+When a required policy approval is incomplete, `GET /api/v1/requests/policy` reports `postingEnabled: false`, the fixed minimum allocation, and `quote: null`. A create attempt returns `409 POLICY_APPROVAL_REQUIRED`. The approval state is held in a database-only policy row; clients cannot change it. Minimum-only pricing is approved for the initial pilot at exactly ₱25. Settlement handling and a rule for higher fees are not yet configured.
 
 Do not put full precise addresses, phone numbers, or handoff details into a runner’s open queue. A customer’s own detail response and an assigned runner’s detail response can include the precise fields needed for fulfillment, subject to approved access rules.
 
@@ -237,12 +263,20 @@ Open queue item (implemented shape):
   "pickupArea": null,
   "dropoffArea": null,
   "status": "open",
-  "quote": null,
+  "quote": {
+    "amountMinor": 2500,
+    "currency": "PHP",
+    "courierShareMinor": 2100,
+    "courierSharePercent": 84,
+    "platformShareMinor": 400,
+    "platformSharePercent": 16,
+    "policyVersion": "pilot-fee-v1"
+  },
   "createdAt": "2026-01-01T00:00:00Z"
 }
 ```
 
-The queue currently returns a generic category-based summary, null pickup/drop-off areas, and a null quote. It exposes no precise address, customer contact data, or handoff notes. Those fields stay unavailable until a successful assignment; the assigned-request view then returns fulfillment addresses and instructions. Pagination uses the standard `limit`/`cursor` response.
+The queue returns only fee-snapshotted open requests. It includes the fee breakdown while exposing no precise address, customer contact data, or handoff notes. Unquoted legacy requests are held from the courier queue and cannot be accepted. Precise fulfillment fields remain unavailable until a successful assignment; the assigned-request view then returns fulfillment addresses and instructions. Pagination uses the standard `limit`/`cursor` response.
 
 Acceptance has an empty JSON body. It is atomic in a Supabase function: only one authenticated user can transition an open request to accepted. Response returns the newly assigned request or `409 REQUEST_NOT_AVAILABLE` if another runner won or the request changed state. Acceptance and its `request_events` history entry commit together.
 
@@ -318,8 +352,8 @@ No values below are set by this API proposal. Product/operations must decide the
 3. User identity and verification requirements for the pilot, if any.
 4. Runner application fields, reviewer roles, approval/denial outcomes, reapplication rules, and availability requirements.
 5. Required customer profile fields, phone collection/verification, and customer identity requirements.
-6. Fee components, fee ranges, minimum/maximum, currency, rounding, tax treatment, item-cost handling, express charges, cancellation charges, runner compensation/share, and when a quote is binding.
-7. Whether a quote is shown before request submission, whether a request can be posted while fee policy is unconfigured, and how estimates are used for research.
+6. The rule for delivery fees above ₱25, item-cost treatment/reconciliation, tax treatment, processing-fee treatment, cancellation charges, and when a quote is binding.
+7. Higher-fee calculation beyond the initial pilot’s approved flat ₱25 price. Request posting still stays disabled until settlement policy is approved.
 8. Payment methods, payment provider, authorization/capture timing, settlement cadence, refunds, failed payments, and cash handling.
 9. Cancellation eligibility/cutoffs, cancellation fees, refunds, and who can cancel at each state.
 10. Lifecycle semantics, runner/customer confirmation requirements, completion timing, issue states, resolution authority, and service-level expectations.
@@ -333,4 +367,4 @@ No values below are set by this API proposal. Product/operations must decide the
 
 ## Implementation boundary for B1–B5
 
-B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added a restricted open queue, atomic acceptance, assigned requests, two runner lifecycle actions, issue reporting, and request event history. Courier access is available to any authenticated account. A temporary bypass opens new and existing policy-pending requests and records the release in request history; fee and settlement remain unconfigured. Operations decisions, cancellation, customer completion confirmation, issue resolution, payment, and full frontend workflow remain unimplemented.
+B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added a restricted open queue, atomic acceptance, assigned requests, two runner lifecycle actions, issue reporting, and request event history. Courier access is available to any authenticated account. A temporary bypass opens new and existing policy-pending requests and records the release in request history. The approved ₱25 fee and named initial area are now recorded by migration; settlement approval remains a separate policy flag. Operations decisions, cancellation, customer completion confirmation, issue resolution, payment, and full frontend workflow remain unimplemented.
