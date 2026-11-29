@@ -30,6 +30,9 @@ import ActivityPage from './pages/activity_page/ActivityPage.jsx';
 import TrackingPage from './pages/tracking_page/TrackingPage.jsx';
 import ProfilePage from './pages/profile_page/ProfilePage.jsx';
 import CourierPage from './pages/courier_page/CourierPage.jsx';
+import AdminLoginPage from './pages/admin_page/AdminLoginPage.jsx';
+import AdminPage from './pages/admin_page/AdminPage.jsx';
+import { getStoredAdminSession, setStoredAdminSession } from './pages/admin_page/adminData.js';
 
 // Dynamic Navigation & Responsive Chrome
 import Sidebar from './components/Sidebar.jsx';
@@ -84,6 +87,10 @@ function getInitialPage() {
 }
 
 export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState(() =>
+    typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin'
+  );
+  const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
   const [state, setState] = useState(() => getInitialState());
   const [page, setPage] = useState(() => getInitialPage());
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -91,6 +98,14 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', icon: 'fa-circle-check' });
+
+  useEffect(() => {
+    function handlePopState() {
+      setIsAdminRoute(window.location.pathname.replace(/\/+$/, '') === '/admin');
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Sync dark mode class on document body
   useEffect(() => {
@@ -637,6 +652,41 @@ export default function App() {
   function handleMarkAllNotifsRead() {
     setState(s => ({ ...s, notifs: (s.notifs || []).map(n => ({ ...n, read: true })) }));
     showToast('All notifications marked as read', 'fa-check-double');
+  }
+
+  function handleAdminLogin(session) {
+    setStoredAdminSession(session);
+    setAdminSession(session);
+  }
+
+  function handleAdminSignOut() {
+    setStoredAdminSession(null);
+    setAdminSession(null);
+  }
+
+  function handleBackToApp() {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+  }
+
+  if (isAdminRoute) {
+    return (
+      <div className="app-root">
+        {!adminSession ? (
+          <AdminLoginPage
+            onLoginSuccess={handleAdminLogin}
+            onBackToApp={handleBackToApp}
+          />
+        ) : (
+          <AdminPage
+            adminSession={adminSession}
+            dark={state.dark}
+            onToggleDark={handleThemeToggle}
+            onSignOut={handleAdminSignOut}
+          />
+        )}
+      </div>
+    );
   }
 
   return (
