@@ -1,4 +1,4 @@
-import { advanceRunnerRequest, createOwnRequest, getOwnRequest, getRequestHistory, listOwnRequests, reportRequestIssue } from '../services/request.service.js';
+import { advanceRunnerRequest, createOwnRequest, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue } from '../services/request.service.js';
 import { validateCreateRequest, validateIssueReport, validateLifecycleAction, validateRequestId, validateRequestListQuery } from '../validators/request.validator.js';
 
 const validationError = (issue) => {
@@ -15,6 +15,15 @@ export const createRequest = async (req, res, next) => {
   try {
     const request = await createOwnRequest(req.supabaseApi, req.auth.userId, req.auth.accessToken, validation.value);
     return res.status(201).json({ data: request });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getRequestPolicy = async (req, res, next) => {
+  try {
+    const policy = await getOwnRequestPolicy(req.supabaseApi, req.auth.accessToken);
+    return res.json({ data: policy });
   } catch (error) {
     return next(error);
   }

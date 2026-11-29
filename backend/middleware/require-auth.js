@@ -10,7 +10,12 @@ export const requireAuth = (supabaseApi) => async (req, _res, next) => {
 
   try {
     const user = await supabaseApi.verifyAccessToken(match[1]);
-    req.auth = { userId: user.id, accessToken: match[1] };
+    req.auth = {
+      userId: user.id,
+      accessToken: match[1],
+      email: user.email || null,
+      emailVerified: user.emailVerified === true
+    };
     return next();
   } catch (error) {
     return next(error);

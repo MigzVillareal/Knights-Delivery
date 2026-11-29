@@ -120,7 +120,7 @@ test('configured API verifies through Supabase Auth and sends the same user toke
     throw new Error('Unexpected URL');
   });
 
-  assert.deepEqual(await api.verifyAccessToken('verified-token'), { id: userId });
+  assert.deepEqual(await api.verifyAccessToken('verified-token'), { id: userId, email: 'ignored@example.test', emailVerified: false });
   assert.equal(await api.getProfile(userId, 'verified-token'), null);
   assert.equal(calls[0].options.headers.apikey, 'publishable-test-key');
   assert.equal(calls[0].options.headers.Authorization, 'Bearer verified-token');

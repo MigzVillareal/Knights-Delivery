@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getProfile, patchProfile } from '../controllers/profile.controller.js';
+import { getProfile, getStudentVerification, patchProfile, putStudentVerification } from '../controllers/profile.controller.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
 export const createProfileRouter = ({ supabaseApi }) => {
@@ -10,5 +10,7 @@ export const createProfileRouter = ({ supabaseApi }) => {
   }, requireAuth(supabaseApi));
   router.get('/profile', getProfile);
   router.patch('/profile', patchProfile);
+  router.get('/profile/student-verification', getStudentVerification);
+  router.put('/profile/student-verification', putStudentVerification);
   return router;
 };

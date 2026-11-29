@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createRequest, getRequest, getRequestEvents, listRequests, postIssue, postLifecycleAction } from '../controllers/request.controller.js';
+import { createRequest, getRequest, getRequestEvents, getRequestPolicy, listRequests, postIssue, postLifecycleAction } from '../controllers/request.controller.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { acceptRequest } from '../controllers/runner.controller.js';
 
@@ -11,6 +11,7 @@ export const createRequestRouter = ({ supabaseApi }) => {
   }, requireAuth(supabaseApi));
   router.get('/requests', listRequests);
   router.post('/requests', createRequest);
+  router.get('/requests/policy', getRequestPolicy);
   router.post('/requests/:requestId/accept', acceptRequest);
   router.post('/requests/:requestId/lifecycle', postLifecycleAction);
   router.post('/requests/:requestId/issues', postIssue);

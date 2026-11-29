@@ -5,6 +5,19 @@ const toCustomerEstimate = (row) => row.customer_estimate_minor === null || row.
       currency: row.customer_estimate_currency
     };
 
+const toQuote = (snapshot) => {
+  if (!snapshot) return null;
+  return {
+    amountMinor: Number(snapshot.amountMinor),
+    currency: snapshot.currency,
+    courierShareMinor: Number(snapshot.courierShareMinor),
+    courierSharePercent: Number(snapshot.courierSharePercent),
+    platformShareMinor: Number(snapshot.platformShareMinor),
+    platformSharePercent: Number(snapshot.platformSharePercent),
+    policyVersion: snapshot.policyVersion
+  };
+};
+
 const toRequest = (row) => ({
   id: row.id,
   status: row.status,
@@ -20,8 +33,8 @@ const toRequest = (row) => ({
   },
   handoffNote: row.handoff_note,
   customerEstimate: toCustomerEstimate(row),
-  quote: null,
-  posting: row.status === 'awaiting_policy'
+  quote: toQuote(row.fee_snapshot),
+  posting: row.status === 'awaiting_policy' || (row.status === 'open' && !row.fee_snapshot)
     ? { enabled: false, reason: 'POLICY_NOT_CONFIGURED' }
     : { enabled: true, reason: null },
   createdAt: row.created_at,
@@ -67,6 +80,44 @@ export const acceptRunnerRequest = async (supabaseApi, userId, token, requestId)
     throw makeError(503, 'SUPABASE_RESPONSE_INVALID', 'Unexpected acceptance response.');
   }
   return toRequest(row);
+};
+
+export const getOwnRequestPolicy = async (supabaseApi, token) => {
+  const policy = await supabaseApi.getRequestPolicy(token);
+  const amountMinor = Number(policy.minimum_delivery_fee_minor);
+  const courierShareMinor = Number(policy.courier_share_minor);
+  const platformShareMinor = Number(policy.platform_share_minor);
+  if (!Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(courierShareMinor)
+    || !Number.isSafeInteger(platformShareMinor) || amountMinor !== 2500
+    || courierShareMinor !== 2100 || platformShareMinor !== 400
+    || amountMinor !== courierShareMinor + platformShareMinor
+    || policy.currency !== 'PHP' || Number(policy.courier_share_percent) !== 84
+    || Number(policy.platform_share_percent) !== 16 || typeof policy.policy_version !== 'string') {
+    const error = new Error('Supabase returned an invalid fee policy.');
+    error.status = 503;
+    error.code = 'SUPABASE_RESPONSE_INVALID';
+    throw error;
+  }
+  return {
+    postingEnabled: policy.posting_enabled === true,
+    postingReason: policy.posting_enabled === true ? null : 'POLICY_APPROVAL_REQUIRED',
+    currency: policy.currency,
+    minimumDeliveryFeeMinor: amountMinor,
+    courierShareMinor,
+    courierSharePercent: Number(policy.courier_share_percent),
+    platformShareMinor,
+    platformSharePercent: Number(policy.platform_share_percent),
+    policyVersion: policy.policy_version,
+    quote: policy.posting_enabled === true ? {
+      amountMinor,
+      currency: policy.currency,
+      courierShareMinor,
+      courierSharePercent: Number(policy.courier_share_percent),
+      platformShareMinor,
+      platformSharePercent: Number(policy.platform_share_percent),
+      policyVersion: policy.policy_version
+    } : null
+  };
 };
 
 export const advanceRunnerRequest = async (supabaseApi, userId, token, requestId, action) => {

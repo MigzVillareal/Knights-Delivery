@@ -1,4 +1,25 @@
 const ALLOWED_FIELDS = new Set(['displayName', 'phone']);
+const STUDENT_ID_FIELDS = new Set(['studentId']);
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+export const validateStudentIdSubmission = (body) => {
+  if (!isObject(body)) return { error: 'Request body must be a JSON object.' };
+  const unexpected = Object.keys(body).find((field) => !STUDENT_ID_FIELDS.has(field));
+  if (unexpected) return { error: `Field "${unexpected}" cannot be submitted.` };
+  if (typeof body.studentId !== 'string') return { error: 'studentId must be text.' };
+  const studentId = body.studentId.trim();
+  if (!studentId || studentId.length > 100) return { error: 'studentId must contain 1 to 100 characters.' };
+  return { value: { studentId } };
+};
+
+export const matchesGboxEmail = (email, configuredDomain) => {
+  if (typeof email !== 'string' || typeof configuredDomain !== 'string' || !configuredDomain) return false;
+  const normalizedEmail = email.trim().toLowerCase();
+  const atIndex = normalizedEmail.lastIndexOf('@');
+  if (atIndex < 1 || normalizedEmail.indexOf('@') !== atIndex) return false;
+  return normalizedEmail.slice(atIndex + 1) === configuredDomain.toLowerCase();
+};
 
 export const validateProfileUpdate = (body) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
