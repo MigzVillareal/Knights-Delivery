@@ -1,4 +1,4 @@
-import { advanceRunnerRequest, createOwnRequest, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue } from '../services/request.service.js';
+import { advanceRunnerRequest, collectOwnRequestCod, createOwnRequest, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue } from '../services/request.service.js';
 import { validateCreateRequest, validateIssueReport, validateLifecycleAction, validateRequestId, validateRequestListQuery } from '../validators/request.validator.js';
 
 const validationError = (issue) => {
@@ -24,6 +24,23 @@ export const getRequestPolicy = async (req, res, next) => {
   try {
     const policy = await getOwnRequestPolicy(req.supabaseApi, req.auth.accessToken);
     return res.json({ data: policy });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const postCodCollection = async (req, res, next) => {
+  if (!validateRequestId(req.params.requestId)) {
+    return next(validationError({ field: 'requestId', message: 'Must be a valid request ID.' }));
+  }
+  if (req.body !== undefined && (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length)) {
+    return next(validationError({ field: 'body', message: 'COD collection confirmation accepts an empty JSON object only.' }));
+  }
+  try {
+    const collection = await collectOwnRequestCod(
+      req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId
+    );
+    return res.json({ data: collection });
   } catch (error) {
     return next(error);
   }

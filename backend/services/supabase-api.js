@@ -79,6 +79,13 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
             code: 'POLICY_APPROVAL_REQUIRED'
           });
         }
+        if (data.message?.startsWith('COD can only be recorded')
+          || data.message === 'Request fee quote does not match the approved COD policy') {
+          throw new SupabaseApiError('COD cannot be recorded for this request.', {
+            status: 409,
+            code: 'COD_NOT_AVAILABLE'
+          });
+        }
         const isTransition = data.message === 'Action is not allowed from the current state';
         throw new SupabaseApiError('Request state does not allow this action.', {
           status: 409,
@@ -157,6 +164,42 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
         throw new SupabaseApiError('Supabase returned an invalid request response.');
       }
       return rows[0];
+    },
+
+    async recordCodCollection(token, requestId) {
+      const row = await request('/rest/v1/rpc/record_cod_collection', {
+        token, method: 'POST', body: { p_request_id: requestId }
+      });
+      if (!row || typeof row !== 'object' || Array.isArray(row)) {
+        throw new SupabaseApiError('Supabase returned an invalid COD collection response.');
+      }
+      return row;
+    },
+
+    async getOperationsSummary(token) {
+      const summary = await request('/rest/v1/rpc/get_operations_summary', {
+        token, method: 'POST', body: {}
+      });
+      if (!summary || typeof summary !== 'object' || Array.isArray(summary)) {
+        throw new SupabaseApiError('Supabase returned an invalid operations summary.');
+      }
+      return summary;
+    },
+
+    async listOperationsRequests(token, limit) {
+      const rows = await request('/rest/v1/rpc/list_operations_requests', {
+        token, method: 'POST', body: { p_limit: limit }
+      });
+      if (!Array.isArray(rows)) throw new SupabaseApiError('Supabase returned an invalid operations request list.');
+      return rows;
+    },
+
+    async listOperationsCodCollections(token, limit) {
+      const rows = await request('/rest/v1/rpc/list_operations_cod_collections', {
+        token, method: 'POST', body: { p_limit: limit }
+      });
+      if (!Array.isArray(rows)) throw new SupabaseApiError('Supabase returned an invalid COD collection list.');
+      return rows;
     },
 
     async getRequestPolicy(token) {

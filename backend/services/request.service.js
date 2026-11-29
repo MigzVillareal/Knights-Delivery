@@ -120,6 +120,27 @@ export const getOwnRequestPolicy = async (supabaseApi, token) => {
   };
 };
 
+export const collectOwnRequestCod = async (supabaseApi, userId, token, requestId) => {
+  const row = await supabaseApi.recordCodCollection(token, requestId);
+  if (row.request_id !== requestId || row.collected_by !== userId
+    || Number(row.amount_minor) !== 2500 || row.currency !== 'PHP'
+    || Number(row.courier_share_minor) !== 2100 || Number(row.platform_share_minor) !== 400
+    || row.method !== 'cash' || row.status !== 'collected') {
+    throw makeError(503, 'SUPABASE_RESPONSE_INVALID', 'Unexpected COD collection response.');
+  }
+  return {
+    id: row.id,
+    requestId: row.request_id,
+    method: row.method,
+    status: row.status,
+    amountMinor: Number(row.amount_minor),
+    currency: row.currency,
+    courierShareMinor: Number(row.courier_share_minor),
+    platformShareMinor: Number(row.platform_share_minor),
+    collectedAt: row.collected_at
+  };
+};
+
 export const advanceRunnerRequest = async (supabaseApi, userId, token, requestId, action) => {
   const row = await supabaseApi.advanceRequest(token, requestId, action);
   if (row.assigned_runner_id !== userId || row.id !== requestId) {
