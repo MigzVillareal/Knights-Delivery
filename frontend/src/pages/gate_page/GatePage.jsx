@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import buildingImg from '../image/building.png';
+import buildingImg from '../../image/building.png';
 
 export default function GatePage({ onLogin, onSignup, loading }) {
   const [form, setForm] = useState('login');
