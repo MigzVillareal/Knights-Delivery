@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATS, FEE_BASE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
+import { FEE_BASE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
 
 export default function CreatePage({ state, onSubmit }) {
   const [items, setItems] = useState('');
@@ -10,7 +10,6 @@ export default function CreatePage({ state, onSubmit }) {
   const [dropInstructions, setDropInstructions] = useState('');
   const [notes, setNotes] = useState('');
   const [payment, setPayment] = useState('Cash');
-  const [showCatSheet, setShowCatSheet] = useState(false);
   const [errors, setErrors] = useState({});
 
   const fee = cat ? FEE_BASE[cat] : 20;
@@ -41,8 +40,6 @@ export default function CreatePage({ state, onSubmit }) {
     // reset
     setItems(''); setCat(''); setDrop(''); setDropInstructions(''); setNotes('');
   }
-
-  const catInfo = CATS[cat];
 
   const catOptions = [
     { id: 'food',     icon: 'fa-burger',          label: 'Food',     cls: 'c-food' },
@@ -84,20 +81,6 @@ export default function CreatePage({ state, onSubmit }) {
               value={items} onChange={e => { setItems(e.target.value); setErrors(er => ({ ...er, items: '' })); }}
             />
             {errors.items && <div className="hint show">{errors.items}</div>}
-          </div>
-
-          {/* Category select row */}
-          <div className="field">
-            <label>Category <span className="req">*</span></label>
-            <div className="selectrow" onClick={() => setShowCatSheet(true)}>
-              <div className={`tile ${catInfo ? `t-${catInfo.cls}` : 't-neutral'}`} style={{ width: 42, height: 42, borderRadius: 13 }}>
-                <i className={`fa-solid fa-${catInfo ? catInfo.desktop_icon : 'box'}`} style={{ fontSize: 20 }} />
-              </div>
-              <div className={`grow${!cat ? ' ph' : ''}`}>
-                {cat ? catInfo.name : 'Select a category'}
-              </div>
-              <i className="fa-solid fa-chevron-down" style={{ color: 'var(--muted)', fontSize: 18 }} />
-            </div>
           </div>
 
           {/* Pickup location (required by backend) */}
@@ -233,27 +216,6 @@ export default function CreatePage({ state, onSubmit }) {
           </div>
         </div>
       </div>
-
-      {/* Category sheet overlay */}
-      {showCatSheet && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(14,12,36,.5)', backdropFilter: 'blur(2px)' }}
-          onClick={() => setShowCatSheet(false)}>
-          <div style={{ position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', background: 'var(--surface)', borderRadius: 24, padding: '24px 20px 28px', width: 'calc(100vw - 32px)', maxWidth: 380, boxSizing: 'border-box', boxShadow: 'var(--shadow-pop)' }}
-            onClick={e => e.stopPropagation()}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 19, color: 'var(--ink)', marginBottom: 16 }}>Select category</h2>
-            {catOptions.map(opt => (
-              <div key={opt.id} className="mrowz" style={{ cursor: 'pointer', padding: '13px 6px' }}
-                onClick={() => { setCat(opt.id); setShowCatSheet(false); setErrors(e => ({ ...e, cat: '' })); }}>
-                <span className={`tile t-${opt.id}`} style={{ width: 44, height: 44 }}>
-                  <i className={`fa-solid ${opt.icon}`} style={{ fontSize: 20 }} />
-                </span>
-                <div className="grow"><b>{opt.label}</b></div>
-                {cat === opt.id && <i className="fa-solid fa-check" style={{ color: 'var(--navy)', fontSize: 16 }} />}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 }

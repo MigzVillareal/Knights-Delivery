@@ -2322,7 +2322,7 @@ body.dark .payseg button.sel {
   grid-template-columns: 266px minmax(0, 1fr);
   min-height: 100vh;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sidebar {
@@ -4775,6 +4775,27 @@ body.dark .navitem.active .navico {
    ========================================================= */
 
 @media (min-width: 1025px) {
+
+  /* Fixed sidebar on desktop so it stays pinned while scrolling */
+  .shell {
+    display: block;
+    overflow-x: clip;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 266px;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .main {
+    margin-left: 266px;
+    min-height: 100vh;
+  }
 
   /* On desktop, hide mobile bottom nav and hamburger toggle */
   .navpill {
