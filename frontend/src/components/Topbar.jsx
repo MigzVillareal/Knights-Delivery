@@ -44,6 +44,16 @@ export default function Topbar({
 
       <div className="top-actions">
 
+        <button
+          className="top-role-toggle mobile-role-toggle"
+          onClick={() => onRoleSwitch(role === 'student' ? 'courier' : 'student')}
+          type="button"
+          aria-label={`Switch to ${role === 'student' ? 'courier' : 'student'} role`}
+        >
+          <i className={`fa-solid ${role === 'student' ? 'fa-motorcycle' : 'fa-user-graduate'}`} />
+          <span className="mobile-role-toggle-label">{role === 'student' ? 'Courier' : 'Student'}</span>
+        </button>
+
         {/* Bell Notifications */}
         <button
           className={`iconbtn${unreadCount > 0 ? ' hasnews' : ''}`}
