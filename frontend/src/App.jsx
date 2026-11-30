@@ -238,6 +238,7 @@ export default function App() {
         email: credentials.email,
         password: credentials.password,
         fullName: credentials.name,
+        phone: credentials.phone,
       });
       const token = result.access_token;
       if (token) setStoredToken(token);
@@ -253,7 +254,7 @@ export default function App() {
           fullName: displayName,
           first: displayName.split(' ')[0],
           email: credentials.email,
-          phone: '',
+          phone: credentials.phone,
           sid: '',
         },
       }));

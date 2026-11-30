@@ -42,7 +42,7 @@ export async function login({ email, password }) {
 /**
  * Sign up a new student/runner account
  */
-export async function signup({ email, password, fullName }) {
+export async function signup({ email, password, fullName, phone }) {
   if (SUPABASE_URL && SUPABASE_ANON_KEY) {
     const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/auth/v1/signup`, {
       method: 'POST',
@@ -53,7 +53,7 @@ export async function signup({ email, password, fullName }) {
       body: JSON.stringify({
         email,
         password,
-        data: { full_name: fullName },
+        data: { full_name: fullName, phone },
       }),
     });
 

@@ -13,6 +13,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
   // Signup state
   const [name, setName] = useState('');
   const [sid, setSid] = useState('');
+  const [phone, setPhone] = useState('');
   const [suEmail, setSuEmail] = useState('');
   const [suPass, setSuPass] = useState('');
   const [showSuPass, setShowSuPass] = useState(false);
@@ -34,10 +35,12 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
     e.preventDefault();
     setSignupError('');
     if (!name.trim()) return setSignupError('Please enter your full name.');
+    if (!sid.trim()) return setSignupError('Please enter your student ID.');
+    if (!phone.trim()) return setSignupError('Please enter your mobile phone number.');
     if (!suEmail.trim()) return setSignupError('Please enter your email.');
     if (suPass.length < 6) return setSignupError('Password must be at least 6 characters.');
     try {
-      await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim() });
+      await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim(), phone: phone.trim() });
     } catch (err) {
       setSignupError(err.message || 'Sign up failed. Please try again.');
     }
@@ -135,15 +138,24 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                   <div className="inputwrap">
                     <span className="lead"><i className="fa-solid fa-user" /></span>
                     <input className="input has-lead" type="text" placeholder="Juan Dela Cruz"
-                      value={name} onChange={e => setName(e.target.value)} disabled={loading} />
+                      value={name} onChange={e => setName(e.target.value)} disabled={loading} required />
                   </div>
                 </div>
                 <div className="field">
-                  <label>Student ID <span style={{ color: 'var(--muted)', fontWeight: 700 }}>(optional)</span></label>
+                  <label>Student ID</label>
                   <div className="inputwrap">
                     <span className="lead"><i className="fa-solid fa-id-card" /></span>
                     <input className="input has-lead" type="text" placeholder="2023-10482"
-                      value={sid} onChange={e => setSid(e.target.value)} disabled={loading} />
+                      value={sid} onChange={e => setSid(e.target.value)} disabled={loading} required />
+                  </div>
+                </div>
+                <div className="field">
+                  <label>Mobile phone number</label>
+                  <div className="inputwrap">
+                    <span className="lead"><i className="fa-solid fa-phone" /></span>
+                    <input className="input has-lead" type="tel" placeholder="+63 000 0000 000"
+                      value={phone} onChange={e => setPhone(e.target.value)}
+                      autoComplete="tel" disabled={loading} required />
                   </div>
                 </div>
                 <div className="field">
@@ -152,7 +164,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                     <span className="lead"><i className="fa-solid fa-envelope" /></span>
                     <input className="input has-lead" type="email" placeholder="juandelacruz@gbox.adnu.edu.ph"
                       value={suEmail} onChange={e => setSuEmail(e.target.value)}
-                      autoComplete="email" disabled={loading} />
+                      autoComplete="email" disabled={loading} required />
                   </div>
                 </div>
                 <div className="field">
@@ -165,7 +177,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                       value={suPass} onChange={e => setSuPass(e.target.value)}
                       style={{ paddingRight: 52 }}
                       autoComplete="new-password"
-                      disabled={loading} />
+                      disabled={loading} required />
                     <span className="trail">
                       <button className="iconbtn ghost" type="button" style={{ width: 40, height: 40 }}
                         onClick={() => setShowSuPass(v => !v)} disabled={loading}>

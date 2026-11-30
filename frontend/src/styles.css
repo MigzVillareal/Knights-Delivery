@@ -3306,7 +3306,10 @@ body.dark .catcard .cic {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    position: relative;
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    height: 100dvh;
   }
 
   .gate-brand {
@@ -3335,6 +3338,7 @@ body.dark .catcard .cic {
   .gate-form {
     padding: 24px 20px 40px;
     overflow: visible;
+    flex: 0 0 auto;
   }
 }
 
