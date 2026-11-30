@@ -31,7 +31,7 @@ The API exposes health, own-profile, customer request, runner queue/acceptance, 
 
 ## Supabase schema
 
-The schema is in `../supabase/migrations/`. Install the Supabase CLI, authenticate with `supabase login`, link the intended project with `supabase link --project-ref <project-ref>`, review the pending change with `supabase db push --dry-run --remote`, then apply it with `supabase db push --remote`. Migration `20261024000000_remove_runner_eligibility.sql` removes the courier eligibility gate and API application flow while retaining existing application records as inaccessible legacy data. Migration `20261129000000_request_fee_policy.sql` creates the protected fee-policy row. Migration `20261129120000_student_verification.sql` adds private student-ID submissions; `20261129130000_approve_pilot_fee_and_area.sql` records the ₱25 price and named pilot area; `20261129140000_operations_cod.sql` adds protected operations views and COD cash collection records; and `20261129150000_approve_manual_cod_settlement.sql` approves the documented manual COD split and enables request posting once all earlier policy migrations are applied. Review the dry run before applying migrations to production. SQL policy tests are in `../supabase/tests/` and can be run with `supabase test db` after the local Supabase stack is available.
+The schema is in `../supabase/migrations/`. Install the Supabase CLI, authenticate with `supabase login`, link the intended project with `supabase link --project-ref <project-ref>`, review the pending change with `supabase db push --dry-run --remote`, then apply it with `supabase db push --remote`. Migration `20261024000000_remove_runner_eligibility.sql` removes the courier eligibility gate and API application flow while retaining existing application records as inaccessible legacy data. Migration `20261129000000_request_fee_policy.sql` creates the protected fee-policy row. Migration `20261129120000_student_verification.sql` adds private student-ID submissions; `20261129130000_approve_pilot_fee_and_area.sql` records the ₱25 price and named pilot area; `20261129140000_operations_cod.sql` adds protected operations views and COD cash collection records; `20261129150000_approve_manual_cod_settlement.sql` approves the documented manual COD split and enables request posting once all earlier policy migrations are applied; and `20261130100000_operations_actions.sql` adds admin cancellation, reassignment, and issue resolution. Review the dry run before applying migrations to production. SQL policy tests are in `../supabase/tests/` and can be run with `supabase test db` after the local Supabase stack is available.
 
 The API accepts a Supabase Auth access token in `Authorization: Bearer <token>`. Sign-up and sign-in remain in the Supabase Auth client. Profile endpoints are `GET /api/v1/profile` and `PATCH /api/v1/profile`; updates accept `displayName` and `phone` only. The backend verifies the token with Supabase Auth and performs profile reads/writes with the same user token so database row policies remain in force.
 
@@ -50,8 +50,18 @@ Operations endpoints require a signed-in user listed in `public.operations_admin
 | `GET /api/v1/operations/summary` | Request counts and COD collection totals. |
 | `GET /api/v1/operations/requests?limit=50` | Recent requests, customer/courier details, quote, and COD collection status. `limit` is 1–100. |
 | `GET /api/v1/operations/cod-collections?limit=50` | Customer COD collection history and the ₱21/₱4 allocation. Does not show or track courier remittance. `limit` is 1–100. |
+| `POST /api/v1/operations/requests/:requestId/cancel` | Cancel a request in `awaiting_policy`, `open`, `accepted`, or `in_progress`; requires `{ "reason": "..." }`. Delivered/completed/cancelled/resolved/issue-reported requests cannot be cancelled. |
+| `POST /api/v1/operations/requests/:requestId/reassign` | Reassign an `accepted` or `in_progress` request to a user with an existing profile; requires `{ "courierId": "...", "reason": "..." }`. Current status is preserved. |
+| `POST /api/v1/operations/requests/:requestId/resolve-issue` | Resolve only an `issue_reported` request; requires `{ "resolution": "..." }` and sets status to `resolved`. |
 
-To provision an operator, use the Supabase SQL editor as a trusted project administrator after confirming the intended account's Auth user UUID: `insert into public.operations_admins (user_id) values ('<AUTH_USER_UUID>');`. Do not expose this table or grant its write privileges to authenticated users. The frontend remains a mockup and is not connected to these APIs, so backend deployment alone does not provide an end-to-end ordering/operations UI or real fulfillment.
+Each successful admin action writes an event with the acting admin, prior/next status, and reason or resolution. The database rejects unauthorized users and invalid state transitions atomically. To provision an operator:
+
+1. Create or select the user's email/password account under Supabase **Authentication → Users**.
+2. In the SQL editor, verify the account exists: `select id, email from auth.users where lower(email) = lower('admin@adnu.edu.ph');`.
+3. Add that account using its email: `insert into public.operations_admins (user_id) select id from auth.users where lower(email) = lower('admin@adnu.edu.ph') on conflict (user_id) do nothing;`.
+4. The operator signs in through the app to receive their own JWT. Never share their password or JWT with a developer; the operator can use their own session when calling the API.
+
+The frontend remains a mockup and is not connected to these APIs, so backend deployment alone does not provide an end-to-end ordering/operations UI or real fulfillment.
 
 ## Student email and ID verification (Phase 3)
 
