@@ -1659,22 +1659,69 @@ body.dark .step.done .dot {
   border: none;
   cursor: pointer;
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 8px 12px 8px 16px;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 12.5px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   transition: all .2s;
   background: rgba(255, 255, 255, .18);
   color: #fff;
+  white-space: nowrap;
+}
+
+.courier-status-btn:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.courier-status-switch {
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .35);
+  display: flex;
+  align-items: center;
+  flex: none;
+  transition: background .2s;
+}
+
+.courier-status-knob {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  transition: transform .2s;
 }
 
 .courier-status-btn.online {
   background: var(--ok);
   color: #fff;
   box-shadow: 0 4px 14px rgba(31, 161, 75, .4);
+}
+
+.courier-status-btn.online .courier-status-switch {
+  background: rgba(255, 255, 255, .4);
+}
+
+.courier-status-btn.online .courier-status-knob {
+  transform: translateX(16px);
+}
+
+@media (max-width: 600px) {
+  .courier-status-btn {
+    padding: 8px 16px;
+    gap: 8px;
+  }
+
+  .courier-status-switch {
+    display: flex;
+    order: -1;
+  }
 }
 
 .courier-stat-grid {

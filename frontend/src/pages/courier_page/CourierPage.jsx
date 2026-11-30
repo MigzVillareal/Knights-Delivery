@@ -12,7 +12,7 @@ function getOrderDescription(order) {
 
 export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNavigate, onOpenChat, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
-  const { courierOnline = true, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [], activeCourierOrderId } = state;
+  const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [], activeCourierOrderId } = state;
 
   const courierUser = state.user || {};
   const courierName = courierUser.fullName || courierUser.first || 'Knight Courier';
@@ -78,9 +78,15 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
             className={`courier-status-btn${courierOnline ? ' online' : ''}`}
             onClick={toggleOnline}
             type="button"
+            role="switch"
+            aria-checked={courierOnline}
+            aria-label="Toggle courier availability"
           >
-            <span className="pulse-dot" />
+            <span className="pulse-dot" aria-hidden="true" />
             <span>{courierOnline ? 'Online · Receiving Orders' : 'Offline'}</span>
+            <span className="courier-status-switch" aria-hidden="true">
+              <span className="courier-status-knob" />
+            </span>
           </button>
         </div>
 

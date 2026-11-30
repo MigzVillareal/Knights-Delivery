@@ -101,6 +101,14 @@ export default function App() {
     document.body.classList.toggle('dark', !!state.dark);
   }, [state.dark]);
 
+  useEffect(() => {
+    if (page !== 'courier' && state.courierOnline) {
+      setState(current => current.courierOnline
+        ? { ...current, courierOnline: false }
+        : current);
+    }
+  }, [page, state.courierOnline]);
+
   // Persist session to survive page refreshes
   useEffect(() => {
     if (!state.loggedIn) {

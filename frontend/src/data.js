@@ -90,7 +90,7 @@ export const DEFAULT_STATE = () => ({
   reqTab: 'ongoing',
   actTab: 'all',
   courierSubTab: 'available',
-  courierOnline: true,
+  courierOnline: false,
   courierEarnings: 0,
   courierTrips: 0,
   activeCourierOrderId: null,
