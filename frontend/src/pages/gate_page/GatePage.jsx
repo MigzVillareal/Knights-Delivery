@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import buildingImg from '../../image/building.png';
+import { formatPhilippineMobileNumber } from '../../utils/phone.js';
 
 export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
   const [form, setForm] = useState('login');
@@ -36,11 +37,11 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
     setSignupError('');
     if (!name.trim()) return setSignupError('Please enter your full name.');
     if (!sid.trim()) return setSignupError('Please enter your student ID.');
-    if (!phone.trim()) return setSignupError('Please enter your mobile phone number.');
+    if (phone.replace(/\D/g, '').length !== 10) return setSignupError('Please enter a valid mobile phone number.');
     if (!suEmail.trim()) return setSignupError('Please enter your email.');
     if (suPass.length < 6) return setSignupError('Password must be at least 6 characters.');
     try {
-      await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim(), phone: phone.trim() });
+      await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim(), phone: `+63 ${phone}` });
     } catch (err) {
       setSignupError(err.message || 'Sign up failed. Please try again.');
     }
@@ -152,9 +153,10 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                 <div className="field">
                   <label>Mobile phone number</label>
                   <div className="inputwrap">
-                    <span className="lead"><i className="fa-solid fa-phone" /></span>
-                    <input className="input has-lead" type="tel" placeholder="+63 000 0000 000"
-                      value={phone} onChange={e => setPhone(e.target.value)}
+                    <span className="lead phone-prefix" aria-hidden="true">+63</span>
+                    <input className="input has-lead" type="tel" inputMode="tel" placeholder="917 123 4567"
+                      value={phone} onChange={e => setPhone(formatPhilippineMobileNumber(e.target.value))}
+                      maxLength={16}
                       autoComplete="tel" disabled={loading} required />
                   </div>
                 </div>

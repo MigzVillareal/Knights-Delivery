@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FAQ_ITEMS } from '../../data.js';
 import { Toggle } from '../../components/Helpers.jsx';
+import { formatPhilippineMobileNumber } from '../../utils/phone.js';
 
 export default function ProfilePage({ state, onUpdate, onSignOut }) {
   const { user, dark, push, orderUpdates, orders = [] } = state;
@@ -8,10 +9,18 @@ export default function ProfilePage({ state, onUpdate, onSignOut }) {
   const [editName, setEditName] = useState(user.fullName);
   const [editSid, setEditSid] = useState(user.sid);
   const [editEmail, setEditEmail] = useState(user.email);
-  const [editPhone, setEditPhone] = useState(user.phone);
+  const [editPhone, setEditPhone] = useState(() => formatPhilippineMobileNumber(user.phone || ''));
+  const [phoneError, setPhoneError] = useState('');
   const [openFaq, setOpenFaq] = useState(null);
   function saveProfile() {
-    onUpdate({ user: { ...user, fullName: editName, sid: editSid, email: editEmail, phone: editPhone } });
+    const phoneDigits = editPhone.replace(/\D/g, '');
+    if (phoneDigits.length > 0 && phoneDigits.length !== 10) {
+      setPhoneError('Please enter a valid mobile phone number.');
+      return;
+    }
+
+    const formattedPhone = phoneDigits ? `+63 ${formatPhilippineMobileNumber(editPhone)}` : '';
+    onUpdate({ user: { ...user, fullName: editName, sid: editSid, email: editEmail, phone: formattedPhone } });
     setEditing(false);
   }
 
@@ -44,7 +53,20 @@ export default function ProfilePage({ state, onUpdate, onSignOut }) {
             <div className="field"><label>Full name</label><input className="input" value={editName} onChange={e => setEditName(e.target.value)} /></div>
             <div className="field"><label>Student ID</label><input className="input" value={editSid} onChange={e => setEditSid(e.target.value)} /></div>
             <div className="field"><label>Email</label><input className="input" type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} /></div>
-            <div className="field"><label>Phone</label><input className="input" value={editPhone} onChange={e => setEditPhone(e.target.value)} /></div>
+            <div className="field">
+              <label>Mobile phone number</label>
+              <div className="inputwrap">
+                <span className="lead phone-prefix" aria-hidden="true">+63</span>
+                <input className="input has-lead" type="tel" inputMode="tel" placeholder="917 123 4567"
+                  value={editPhone}
+                  onChange={e => {
+                    setEditPhone(formatPhilippineMobileNumber(e.target.value));
+                    setPhoneError('');
+                  }}
+                  maxLength={16} autoComplete="tel" />
+              </div>
+              {phoneError && <p role="alert" style={{ color: '#ef4444', fontSize: 13, fontWeight: 700, marginTop: 6 }}>{phoneError}</p>}
+            </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
               <button className="btn btn-primary btn-sm" onClick={saveProfile} style={{ flex: 1, width: 'auto' }} type="button">Save changes</button>
               <button className="btn btn-soft" onClick={() => setEditing(false)} style={{ flex: 1 }} type="button">Cancel</button>

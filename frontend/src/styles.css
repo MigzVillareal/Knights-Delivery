@@ -306,6 +306,11 @@ body.dark .btn-primary {
   font-size: 18px;
 }
 
+.inputwrap .phone-prefix {
+  font-size: 14px;
+  font-weight: 800;
+}
+
 .inputwrap .trail {
   position: absolute;
   right: 8px;
