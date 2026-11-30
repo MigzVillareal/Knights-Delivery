@@ -202,6 +202,30 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
       return rows;
     },
 
+    async cancelOperationsRequest(token, requestId, reason) {
+      const rows = await request('/rest/v1/rpc/admin_cancel_delivery_request', {
+        token, method: 'POST', body: { p_request_id: requestId, p_reason: reason }
+      });
+      if (!Array.isArray(rows) || !rows[0]) throw new SupabaseApiError('Supabase returned an invalid cancellation response.');
+      return rows[0];
+    },
+
+    async reassignOperationsRequest(token, requestId, courierId, reason) {
+      const rows = await request('/rest/v1/rpc/admin_reassign_delivery_request', {
+        token, method: 'POST', body: { p_request_id: requestId, p_courier_id: courierId, p_reason: reason }
+      });
+      if (!Array.isArray(rows) || !rows[0]) throw new SupabaseApiError('Supabase returned an invalid reassignment response.');
+      return rows[0];
+    },
+
+    async resolveOperationsIssue(token, requestId, resolution) {
+      const rows = await request('/rest/v1/rpc/admin_resolve_delivery_issue', {
+        token, method: 'POST', body: { p_request_id: requestId, p_resolution: resolution }
+      });
+      if (!Array.isArray(rows) || !rows[0]) throw new SupabaseApiError('Supabase returned an invalid issue resolution response.');
+      return rows[0];
+    },
+
     async getRequestPolicy(token) {
       const policy = await request('/rest/v1/rpc/get_request_policy_status', {
         token,

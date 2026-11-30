@@ -114,3 +114,69 @@ test('operations request list validates limit before querying storage', async ()
     assert.equal(called, false);
   });
 });
+
+test('operations admin actions cancel, reassign and resolve with audited inputs', async () => {
+  const calls = [];
+  const app = createApp(config, { supabaseApi: {
+    async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
+    async cancelOperationsRequest(token, id, reason) {
+      calls.push(['cancel', token, id, reason]);
+      return { id, status: 'cancelled', assigned_runner_id: null };
+    },
+    async reassignOperationsRequest(token, id, courierId, reason) {
+      calls.push(['reassign', token, id, courierId, reason]);
+      return { id, status: 'in_progress', assigned_runner_id: courierId };
+    },
+    async resolveOperationsIssue(token, id, resolution) {
+      calls.push(['resolve', token, id, resolution]);
+      return { id, status: 'resolved', assigned_runner_id: null };
+    }
+  }});
+  await withServer(app, async (url) => {
+    const headers = { authorization: 'Bearer ops-token', 'content-type': 'application/json' };
+    const cancel = await fetch(`${url}/api/v1/operations/requests/${requestId}/cancel`, {
+      method: 'POST', headers, body: JSON.stringify({ reason: 'Duplicate order' })
+    });
+    assert.equal(cancel.status, 200);
+    assert.equal((await cancel.json()).data.status, 'cancelled');
+
+    const courierId = '10000000-0000-4000-8000-000000000002';
+    const reassign = await fetch(`${url}/api/v1/operations/requests/${requestId}/reassign`, {
+      method: 'POST', headers, body: JSON.stringify({ courierId, reason: 'Courier unavailable' })
+    });
+    assert.equal(reassign.status, 200);
+    assert.equal((await reassign.json()).data.assignedCourierId, courierId);
+
+    const resolve = await fetch(`${url}/api/v1/operations/requests/${requestId}/resolve-issue`, {
+      method: 'POST', headers, body: JSON.stringify({ resolution: 'Replacement arranged' })
+    });
+    assert.equal(resolve.status, 200);
+    assert.equal((await resolve.json()).data.status, 'resolved');
+
+    assert.deepEqual(calls, [
+      ['cancel', 'ops-token', requestId, 'Duplicate order'],
+      ['reassign', 'ops-token', requestId, courierId, 'Courier unavailable'],
+      ['resolve', 'ops-token', requestId, 'Replacement arranged']
+    ]);
+  });
+});
+
+test('operations actions reject unknown fields and malformed request IDs before storage calls', async () => {
+  let called = false;
+  const app = createApp(config, { supabaseApi: {
+    async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
+    async cancelOperationsRequest() { called = true; return {}; }
+  }});
+  await withServer(app, async (url) => {
+    const headers = { authorization: 'Bearer ops-token', 'content-type': 'application/json' };
+    const unknown = await fetch(`${url}/api/v1/operations/requests/${requestId}/cancel`, {
+      method: 'POST', headers, body: JSON.stringify({ reason: 'Duplicate', status: 'open' })
+    });
+    assert.equal(unknown.status, 422);
+    const malformedId = await fetch(`${url}/api/v1/operations/requests/not-a-uuid/cancel`, {
+      method: 'POST', headers, body: JSON.stringify({ reason: 'Duplicate' })
+    });
+    assert.equal(malformedId.status, 422);
+    assert.equal(called, false);
+  });
+});

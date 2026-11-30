@@ -9,6 +9,33 @@ const invalidLimit = () => Object.assign(new Error('Invalid page size.'), {
   details: [{ field: 'limit', issue: 'Must be an integer from 1 to 100.' }]
 });
 
+const invalidInput = (field, issue) => Object.assign(new Error('Operations request validation failed.'), {
+  status: 422,
+  code: 'VALIDATION_ERROR',
+  details: [{ field, issue }]
+});
+
+const requiredText = (value, field, maxLength) => {
+  if (typeof value !== 'string' || !value.trim() || value.trim() !== value || value.length > maxLength) {
+    throw invalidInput(field, `Must be non-empty text of at most ${maxLength} characters, without surrounding whitespace.`);
+  }
+  return value;
+};
+
+const validUuid = (value) => typeof value === 'string'
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+const validateRequestId = (requestId) => {
+  if (!validUuid(requestId)) throw invalidInput('requestId', 'Must be a valid request ID.');
+};
+
+const validateActionResponse = (row, requestId, predicate) => {
+  if (row.id !== requestId || !predicate(row)) {
+    throw Object.assign(new Error('Invalid operations action response.'), { status: 503, code: 'SUPABASE_RESPONSE_INVALID' });
+  }
+  return { requestId: row.id, status: row.status, assignedCourierId: row.assigned_runner_id ?? null };
+};
+
 export const getOperationsSummary = async (supabaseApi, token) => {
   const row = await supabaseApi.getOperationsSummary(token);
   const integerFields = ['requestCount', 'openRequestCount', 'activeRequestCount', 'deliveredRequestCount', 'codCollectionCount', 'codCollectedMinor'];
@@ -54,4 +81,27 @@ export const listOperationsCodCollections = async (supabaseApi, token, rawLimit)
     status: row.status,
     collectedAt: row.collected_at
   }));
+};
+
+export const cancelOperationsRequest = async (supabaseApi, token, requestId, rawReason) => {
+  validateRequestId(requestId);
+  const reason = requiredText(rawReason, 'reason', 500);
+  const row = await supabaseApi.cancelOperationsRequest(token, requestId, reason);
+  return validateActionResponse(row, requestId, (value) => value.status === 'cancelled');
+};
+
+export const reassignOperationsRequest = async (supabaseApi, token, requestId, rawCourierId, rawReason) => {
+  validateRequestId(requestId);
+  if (!validUuid(rawCourierId)) throw invalidInput('courierId', 'Must be a valid user ID.');
+  const reason = requiredText(rawReason, 'reason', 500);
+  const row = await supabaseApi.reassignOperationsRequest(token, requestId, rawCourierId, reason);
+  return validateActionResponse(row, requestId, (value) => value.assigned_runner_id === rawCourierId
+    && ['accepted', 'in_progress'].includes(value.status));
+};
+
+export const resolveOperationsIssue = async (supabaseApi, token, requestId, rawResolution) => {
+  validateRequestId(requestId);
+  const resolution = requiredText(rawResolution, 'resolution', 1000);
+  const row = await supabaseApi.resolveOperationsIssue(token, requestId, resolution);
+  return validateActionResponse(row, requestId, (value) => value.status === 'resolved');
 };
