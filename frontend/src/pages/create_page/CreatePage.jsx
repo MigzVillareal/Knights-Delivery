@@ -25,8 +25,14 @@ export default function CreatePage({ onSubmit }) {
   const [items, setItems] = useState('');
   const [cat, setCat] = useState('');
   const [pickup, setPickup] = useState("Bam-Bam's Canteen");
+  const [pickupFocused, setPickupFocused] = useState(false);
+  const [activePickupIndex, setActivePickupIndex] = useState(-1);
   const [pickupInstructions, setPickupInstructions] = useState('');
   const [drop, setDrop] = useState('');
+  const [dropFocused, setDropFocused] = useState(false);
+  const [activeDropIndex, setActiveDropIndex] = useState(-1);
+  const [dropFloor, setDropFloor] = useState('');
+  const [dropRoom, setDropRoom] = useState('');
   const [dropInstructions, setDropInstructions] = useState('');
   const [notes, setNotes] = useState('');
   const [payment, setPayment] = useState('Cash');
@@ -35,6 +41,12 @@ export default function CreatePage({ onSubmit }) {
 
   const fee = cat ? FEE_BASE[cat] : 20;
   const catInfo = CATS[cat];
+  const pickupMatches = PICKUP_LOCATIONS.filter(location =>
+    location.toLowerCase().includes(pickup.trim().toLowerCase())
+  );
+  const dropMatches = DROPOFF_LOCATIONS.filter(location =>
+    location.toLowerCase().includes(drop.trim().toLowerCase())
+  );
 
   useEffect(() => {
     stepHeadingRef.current?.focus();
@@ -80,6 +92,8 @@ export default function CreatePage({ onSubmit }) {
       pickup,
       pickupInstructions,
       drop,
+      dropFloor,
+      dropRoom,
       dropInstructions,
       notes,
       payment,
@@ -89,6 +103,8 @@ export default function CreatePage({ onSubmit }) {
     setItems('');
     setCat('');
     setDrop('');
+    setDropFloor('');
+    setDropRoom('');
     setDropInstructions('');
     setNotes('');
     setErrors({});
@@ -100,6 +116,42 @@ export default function CreatePage({ onSubmit }) {
       setLocation(value);
       setErrors(current => ({ ...current, [field]: '' }));
     };
+  }
+
+  function handlePickupKeyDown(event) {
+    if (event.key === 'ArrowDown' && pickupMatches.length) {
+      event.preventDefault();
+      setActivePickupIndex(index => (index + 1) % pickupMatches.length);
+    } else if (event.key === 'ArrowUp' && pickupMatches.length) {
+      event.preventDefault();
+      setActivePickupIndex(index => index <= 0 ? pickupMatches.length - 1 : index - 1);
+    } else if (event.key === 'Enter' && activePickupIndex >= 0 && pickupMatches[activePickupIndex]) {
+      event.preventDefault();
+      updateLocation(setPickup, 'pickup')(pickupMatches[activePickupIndex]);
+      setPickupFocused(false);
+      setActivePickupIndex(-1);
+    } else if (event.key === 'Escape') {
+      setPickupFocused(false);
+      setActivePickupIndex(-1);
+    }
+  }
+
+  function handleDropKeyDown(event) {
+    if (event.key === 'ArrowDown' && dropMatches.length) {
+      event.preventDefault();
+      setActiveDropIndex(index => (index + 1) % dropMatches.length);
+    } else if (event.key === 'ArrowUp' && dropMatches.length) {
+      event.preventDefault();
+      setActiveDropIndex(index => index <= 0 ? dropMatches.length - 1 : index - 1);
+    } else if (event.key === 'Enter' && activeDropIndex >= 0 && dropMatches[activeDropIndex]) {
+      event.preventDefault();
+      updateLocation(setDrop, 'drop')(dropMatches[activeDropIndex]);
+      setDropFocused(false);
+      setActiveDropIndex(-1);
+    } else if (event.key === 'Escape') {
+      setDropFocused(false);
+      setActiveDropIndex(-1);
+    }
   }
 
   return (
@@ -198,25 +250,47 @@ export default function CreatePage({ onSubmit }) {
                   <input
                     className={`input has-lead${errors.pickup ? ' invalid' : ''}`}
                     id="cs-pickup"
-                    placeholder="e.g. Bam-Bam's Canteen, Daily Joe, Xavier Hall"
+                    placeholder="Search stores by name"
                     value={pickup}
                     aria-invalid={Boolean(errors.pickup)}
                     aria-describedby={errors.pickup ? 'cs-pickup-error' : undefined}
-                    onChange={event => updateLocation(setPickup, 'pickup')(event.target.value)}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={pickupFocused && pickupMatches.length > 0}
+                    aria-controls="cs-pickup-options"
+                    aria-activedescendant={pickupMatches[activePickupIndex] ? `cs-pickup-option-${activePickupIndex}` : undefined}
+                    onFocus={() => setPickupFocused(true)}
+                    onBlur={() => {
+                      setPickupFocused(false);
+                      setActivePickupIndex(-1);
+                    }}
+                    onKeyDown={handlePickupKeyDown}
+                    onChange={event => {
+                      updateLocation(setPickup, 'pickup')(event.target.value);
+                      setActivePickupIndex(0);
+                    }}
                   />
-                </div>
-                <div className="chips create-location-chips" aria-label="Suggested pickup locations">
-                  {PICKUP_LOCATIONS.map(location => (
-                    <button
-                      key={location}
-                      className={`chip-soft${pickup === location ? ' is-selected' : ''}`}
-                      type="button"
-                      aria-pressed={pickup === location}
-                      onClick={() => updateLocation(setPickup, 'pickup')(location)}
-                    >
-                      {location}
-                    </button>
-                  ))}
+                  {pickupFocused && pickupMatches.length > 0 && (
+                    <ul className="create-autocomplete-options" id="cs-pickup-options" role="listbox" aria-label="Matching stores">
+                      {pickupMatches.map((location, index) => (
+                        <li
+                          key={location}
+                          id={`cs-pickup-option-${index}`}
+                          role="option"
+                          aria-selected={index === activePickupIndex}
+                          className={index === activePickupIndex ? 'is-active' : ''}
+                          onMouseDown={event => event.preventDefault()}
+                          onClick={() => {
+                            updateLocation(setPickup, 'pickup')(location);
+                            setPickupFocused(false);
+                            setActivePickupIndex(-1);
+                          }}
+                        >
+                          {location}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {errors.pickup && <div className="hint show" id="cs-pickup-error" role="alert">{errors.pickup}</div>}
                 <label className="create-optional-label" htmlFor="cs-pickup-instructions">Pickup instructions <span>(optional)</span></label>
@@ -236,27 +310,71 @@ export default function CreatePage({ onSubmit }) {
                   <input
                     className={`input has-lead${errors.drop ? ' invalid' : ''}`}
                     id="cs-drop"
-                    placeholder="e.g. Phelan, Alingal, Santos"
+                    placeholder="Search campus locations"
                     value={drop}
                     aria-invalid={Boolean(errors.drop)}
                     aria-describedby={errors.drop ? 'cs-drop-error' : undefined}
-                    onChange={event => updateLocation(setDrop, 'drop')(event.target.value)}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={dropFocused && dropMatches.length > 0}
+                    aria-controls="cs-drop-options"
+                    aria-activedescendant={dropMatches[activeDropIndex] ? `cs-drop-option-${activeDropIndex}` : undefined}
+                    onFocus={() => setDropFocused(true)}
+                    onBlur={() => {
+                      setDropFocused(false);
+                      setActiveDropIndex(-1);
+                    }}
+                    onKeyDown={handleDropKeyDown}
+                    onChange={event => {
+                      updateLocation(setDrop, 'drop')(event.target.value);
+                      setActiveDropIndex(0);
+                    }}
                   />
-                </div>
-                <div className="chips create-location-chips" aria-label="Suggested drop-off locations">
-                  {DROPOFF_LOCATIONS.map(location => (
-                    <button
-                      key={location}
-                      className={`chip-soft${drop === location ? ' is-selected' : ''}`}
-                      type="button"
-                      aria-pressed={drop === location}
-                      onClick={() => updateLocation(setDrop, 'drop')(location)}
-                    >
-                      {location}
-                    </button>
-                  ))}
+                  {dropFocused && dropMatches.length > 0 && (
+                    <ul className="create-autocomplete-options" id="cs-drop-options" role="listbox" aria-label="Matching campus locations">
+                      {dropMatches.map((location, index) => (
+                        <li
+                          key={location}
+                          id={`cs-drop-option-${index}`}
+                          role="option"
+                          aria-selected={index === activeDropIndex}
+                          className={index === activeDropIndex ? 'is-active' : ''}
+                          onMouseDown={event => event.preventDefault()}
+                          onClick={() => {
+                            updateLocation(setDrop, 'drop')(location);
+                            setDropFocused(false);
+                            setActiveDropIndex(-1);
+                          }}
+                        >
+                          {location}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {errors.drop && <div className="hint show" id="cs-drop-error" role="alert">{errors.drop}</div>}
+                <div className="create-dropoff-details">
+                  <div className="field">
+                    <label htmlFor="cs-drop-floor">Floor <span className="create-optional">(optional)</span></label>
+                    <input
+                      className="input"
+                      id="cs-drop-floor"
+                      placeholder="e.g. 2 or Ground"
+                      value={dropFloor}
+                      onChange={event => setDropFloor(event.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="cs-drop-room">Room number <span className="create-optional">(optional)</span></label>
+                    <input
+                      className="input"
+                      id="cs-drop-room"
+                      placeholder="e.g. P114"
+                      value={dropRoom}
+                      onChange={event => setDropRoom(event.target.value)}
+                    />
+                  </div>
+                </div>
                 <label className="create-optional-label" htmlFor="cs-drop-instructions">Drop-off instructions <span>(optional)</span></label>
                 <input
                   className="input"
@@ -286,7 +404,14 @@ export default function CreatePage({ onSubmit }) {
                 <div className="create-review-route">
                   <div><i className="fa-solid fa-store" /><span>{pickup}</span></div>
                   <div className="create-route-line" aria-hidden="true" />
-                  <div><i className="fa-solid fa-location-dot" /><span>{drop}</span></div>
+                  <div>
+                    <i className="fa-solid fa-location-dot" />
+                    <span>
+                      {drop}
+                      {dropFloor.trim() && ` · Floor: ${dropFloor.trim()}`}
+                      {dropRoom.trim() && ` · Room: ${dropRoom.trim()}`}
+                    </span>
+                  </div>
                 </div>
                 {pickupInstructions && <p className="create-review-note"><b>Pickup note:</b> {pickupInstructions}</p>}
                 {dropInstructions && <p className="create-review-note"><b>Drop-off note:</b> {dropInstructions}</p>}

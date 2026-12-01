@@ -444,7 +444,12 @@ export default function App() {
     setState(s => ({ ...s, loadingRequests: true }));
     try {
       const pickupLoc = orderData.pickup || orderData.pickupAddress || "Bam-Bam's Canteen";
-      const dropLoc = orderData.drop || orderData.dropoff || orderData.dropoffAddress || "Phelan";
+      const dropLocation = orderData.drop || orderData.dropoff || orderData.dropoffAddress || "Phelan";
+      const dropDetails = [
+        orderData.dropFloor?.trim() ? `Floor: ${orderData.dropFloor.trim()}` : '',
+        orderData.dropRoom?.trim() ? `Room: ${orderData.dropRoom.trim()}` : '',
+      ].filter(Boolean);
+      const dropLoc = [dropLocation, ...dropDetails].join(', ');
 
       const created = await createRequest({
         category: orderData.cat,
