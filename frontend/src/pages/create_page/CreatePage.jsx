@@ -20,10 +20,10 @@ const PAYMENT_OPTIONS = [
   { id: 'E-Wallet', icon: 'fa-wallet', label: 'E-Wallet' },
 ];
 
-export default function CreatePage({ onSubmit }) {
+export default function CreatePage({ initialCategory = '', onSubmit }) {
   const [step, setStep] = useState(1);
   const [items, setItems] = useState('');
-  const [cat, setCat] = useState('');
+  const [cat, setCat] = useState(initialCategory || '');
   const [pickup, setPickup] = useState("Bam-Bam's Canteen");
   const [pickupFocused, setPickupFocused] = useState(false);
   const [activePickupIndex, setActivePickupIndex] = useState(-1);
@@ -47,6 +47,13 @@ export default function CreatePage({ onSubmit }) {
   const dropMatches = DROPOFF_LOCATIONS.filter(location =>
     location.toLowerCase().includes(drop.trim().toLowerCase())
   );
+
+  useEffect(() => {
+    if (initialCategory) {
+      setCat(initialCategory);
+      setErrors(current => ({ ...current, cat: '' }));
+    }
+  }, [initialCategory]);
 
   useEffect(() => {
     stepHeadingRef.current?.focus();

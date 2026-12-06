@@ -174,6 +174,8 @@ export default function App() {
       setState(s => ({ ...s, courierSubTab: subTab }));
     } else if (targetPage === 'tracking' && subTab) {
       setState(s => ({ ...s, trackingOrderId: subTab }));
+    } else if (targetPage === 'create') {
+      setState(s => ({ ...s, createCategory: subTab || '' }));
     }
     setSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -736,7 +738,7 @@ export default function App() {
               {page === 'home' && <HomePage state={state} onNavigate={handleNavigate} />}
 
               {page === 'create' && (
-                <CreatePage state={state} onSubmit={handleCreateOrder} />
+                <CreatePage initialCategory={state.createCategory} onSubmit={handleCreateOrder} />
               )}
 
               {page === 'requests' && (
