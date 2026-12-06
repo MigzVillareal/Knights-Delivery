@@ -64,15 +64,11 @@ export function normalizeRequest(raw) {
   // The API uses `open` for posted requests; the UI calls that state `finding`.
   const status = raw.status === 'open' ? 'finding' : (raw.status || 'finding');
 
-  let rawFee = null;
-  if (raw.quote?.amountMinor !== undefined && raw.quote?.amountMinor !== null) {
-    rawFee = Math.round(raw.quote.amountMinor / 100);
-  } else if (raw.customer_estimate_minor !== undefined && raw.customer_estimate_minor !== null) {
-    rawFee = Math.round(raw.customer_estimate_minor / 100);
-  } else if (raw.fee !== undefined && raw.fee !== null) {
-    rawFee = raw.fee;
+  let rawFee = 20;
+  if (raw.fee !== undefined && raw.fee !== null) {
+    rawFee = Number(raw.fee) || 20;
   }
-  const fee = rawFee === null ? null : Number(rawFee);
+  const fee = 20;
   const tip = Number(raw.tip) || 0;
 
   let formattedTime = 'Just now';
@@ -254,7 +250,7 @@ export async function createRequest({
   dropoffAddress,
   dropoffInstructions = null,
   handoffNote = null,
-  customerEstimate = { amountMinor: 2500, currency: 'PHP' },
+  customerEstimate = { amountMinor: 2000, currency: 'PHP' },
 }) {
   const cat = String(category || 'food').toLowerCase().trim();
   const defaultPickup = DEFAULT_PICKUPS[cat] || "Bam-Bam's Canteen";
@@ -276,7 +272,7 @@ export async function createRequest({
     },
     handoffNote: handoffNote ? String(handoffNote).trim() : null,
     customerEstimate: {
-      amountMinor: Math.round(Number(customerEstimate?.amountMinor) || 2500),
+      amountMinor: Math.round(Number(customerEstimate?.amountMinor) || 2000),
       currency: customerEstimate?.currency || 'PHP',
     },
   };

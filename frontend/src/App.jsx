@@ -387,7 +387,7 @@ export default function App() {
 
         const totalTrips = deliveredAssigned.length;
         const totalEarnings = deliveredAssigned.reduce(
-          (sum, o) => sum + (Number(o.fee) || 25) + (Number(o.tip) || 0),
+          (sum, o) => sum + (Number(o.fee) || 20) + (Number(o.tip) || 0),
           0
         );
 
@@ -460,7 +460,7 @@ export default function App() {
         dropoffInstructions: orderData.dropInstructions || null,
         handoffNote: orderData.notes || null,
         customerEstimate: {
-          amountMinor: (orderData.fee || 25) * 100,
+          amountMinor: (orderData.fee || 20) * 100,
           currency: 'PHP',
         },
       });
@@ -591,7 +591,7 @@ export default function App() {
       }
 
       setState(s => {
-        const earned = (Number(resolved?.fee) || 25) + (Number(resolved?.tip) || 0);
+        const earned = (Number(resolved?.fee) || 20) + (Number(resolved?.tip) || 0);
         return {
           ...s,
           orders: (s.orders || []).map(o => o.id === orderId ? resolved : o),

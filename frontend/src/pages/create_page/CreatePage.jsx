@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATS, FEE_BASE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
+import { CATS, FIXED_DELIVERY_FEE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
 import './CreatePage.css';
 
 const STEPS = [
@@ -39,7 +39,7 @@ export default function CreatePage({ onSubmit }) {
   const [errors, setErrors] = useState({});
   const stepHeadingRef = useRef(null);
 
-  const fee = cat ? FEE_BASE[cat] : 20;
+  const fee = FIXED_DELIVERY_FEE;
   const catInfo = CATS[cat];
   const pickupMatches = PICKUP_LOCATIONS.filter(location =>
     location.toLowerCase().includes(pickup.trim().toLowerCase())
@@ -448,8 +448,8 @@ export default function CreatePage({ onSubmit }) {
 
               <div className="feebox create-fee-box">
                 <div>
-                  <small>Estimated delivery fee</small>
-                  <b>₱{fee} – ₱{fee + 10}</b>
+                  <small>Fixed delivery fee</small>
+                  <b>₱{fee}</b>
                 </div>
                 <i className="fa-solid fa-receipt" />
               </div>

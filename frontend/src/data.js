@@ -70,10 +70,11 @@ export const TIME_OPTIONS = [
   'Tomorrow, 9:00am – 9:30am',
 ];
 
-export const FEE_BASE = { food: 25, supplies: 20, errands: 30, printing: 15 };
+export const FIXED_DELIVERY_FEE = 20;
+export const FEE_BASE = { food: 20, supplies: 20, errands: 20, printing: 20 };
 
 export const FAQ_ITEMS = [
-  { q: 'How is the delivery fee calculated?', a: 'Fees start at ₱15–₱30 based on category and distance within campus.' },
+  { q: 'How is the delivery fee calculated?', a: 'All campus deliveries have a fixed delivery fee of ₱20.' },
   { q: 'Can I cancel my order?', a: 'Yes — free cancellation until a courier accepts your request. After acceptance, a ₱10 cancellation fee may apply.' },
   { q: 'What if my item is wrong or missing?', a: 'Tap "Report issue" on your order screen. Our support team responds within 2 minutes, 8am–8pm.' },
 ];
