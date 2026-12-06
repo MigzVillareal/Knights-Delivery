@@ -182,8 +182,9 @@
   font: inherit;
 }
 
-#page-create .create-category-options .catcheck i {
+#page-create .create-category-options .cat .catcheck i {
   font-size: 11px;
+  line-height: 1;
 }
 
 #page-create .create-category-options .cat:focus-visible,

@@ -618,7 +618,7 @@ body.dark .filterchip.active {
   transform: scale(.94);
 }
 
-.cat i {
+.cat > i {
   font-size: 28px;
 }
 
@@ -664,6 +664,11 @@ body.dark .filterchip.active {
   display: none;
   place-items: center;
   border: 2.5px solid var(--bg);
+}
+
+.cat .catcheck i {
+  font-size: 11px;
+  line-height: 1;
 }
 
 .cat.sel .catcheck {
@@ -3056,7 +3061,7 @@ body.dark .catcard .cic {
   box-sizing: border-box;
 }
 
-#page-create .catrow .cat i {
+#page-create .catrow .cat > i {
   font-size: 24px;
 }
 
@@ -5125,7 +5130,7 @@ body.dark .navitem.active .navico {
     border-radius: 16px;
   }
 
-  #page-create .catrow .cat i {
+  #page-create .catrow .cat > i {
     font-size: 20px;
   }
 
