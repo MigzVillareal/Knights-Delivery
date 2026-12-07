@@ -6,6 +6,7 @@ import {
   logout as apiLogout,
 } from './api/auth.js';
 import { setStoredToken, getStoredToken } from './api/client.js';
+import { getAuthErrorMessage } from './utils/authError.js';
 import { getProfile, updateProfile } from './api/profile.js';
 import {
   fetchRequests,
@@ -257,7 +258,8 @@ export default function App() {
       showToast(`Welcome back, ${displayName.split(' ')[0]}! `, 'fa-circle-check');
     } catch (err) {
       setState(s => ({ ...s, loadingProfile: false }));
-      showToast(err.message || 'Login failed. Check your credentials.', 'fa-triangle-exclamation');
+      showToast(getAuthErrorMessage(err, 'login'), 'fa-triangle-exclamation');
+      throw err;
     }
   }
 
@@ -303,7 +305,8 @@ export default function App() {
       showToast(`Welcome to Knights Delivery, ${displayName.split(' ')[0]}! `, 'fa-circle-check');
     } catch (err) {
       setState(s => ({ ...s, loadingProfile: false }));
-      showToast(err.message || 'Sign up failed. Please try again.', 'fa-triangle-exclamation');
+      showToast(getAuthErrorMessage(err, 'signup'), 'fa-triangle-exclamation');
+      throw err;
     }
   }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import buildingImg from '../../image/building.png';
 import { formatPhilippineMobileNumber } from '../../utils/phone.js';
+import { getAuthErrorMessage } from '../../utils/authError.js';
 
 export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
   const [form, setForm] = useState('login');
@@ -28,7 +29,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
     try {
       await onLogin({ email: email.trim(), password: pass });
     } catch (err) {
-      setLoginError(err.message || 'Login failed. Check your credentials.');
+      setLoginError(getAuthErrorMessage(err, 'login'));
     }
   }
 
@@ -43,7 +44,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
     try {
       await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim(), phone: `+63 ${phone}` });
     } catch (err) {
-      setSignupError(err.message || 'Sign up failed. Please try again.');
+      setSignupError(getAuthErrorMessage(err, 'signup'));
     }
   }
 
@@ -108,7 +109,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                   </div>
                 </div>
                 {loginError && (
-                  <p style={{ color: '#ef4444', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+                  <p role="alert" aria-live="assertive" style={{ color: '#ef4444', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
                     <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: 6 }} />
                     {loginError}
                   </p>
@@ -189,7 +190,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                   </div>
                 </div>
                 {signupError && (
-                  <p style={{ color: '#ef4444', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+                  <p role="alert" aria-live="assertive" style={{ color: '#ef4444', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
                     <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: 6 }} />
                     {signupError}
                   </p>

@@ -22,7 +22,10 @@ export async function login({ email, password }) {
 
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error_description || data.msg || data.message || 'Login failed');
+      const error = new Error(data.error_description || data.msg || data.message || 'Login failed');
+      error.code = data.code || data.error_code || data.error?.code || data.error?.error_code;
+      error.status = res.status;
+      throw error;
     }
 
     if (data.access_token) {
@@ -59,7 +62,10 @@ export async function signup({ email, password, fullName, phone }) {
 
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error_description || data.msg || data.message || 'Signup failed');
+      const error = new Error(data.error_description || data.msg || data.message || 'Signup failed');
+      error.code = data.code || data.error_code || data.error?.code || data.error?.error_code;
+      error.status = res.status;
+      throw error;
     }
 
     if (data.access_token) {
