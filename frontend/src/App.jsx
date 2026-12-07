@@ -130,6 +130,7 @@ export default function App() {
 
   // Verify session on mount
   useEffect(() => {
+    if (adminMode) return;
     const token = getStoredToken();
     if (!token) return;
 
@@ -422,24 +423,24 @@ export default function App() {
 
   // ── Fetch on login & page visit ────────────────────────────────────────────
   useEffect(() => {
-    if (!state.loggedIn) return;
+    if (adminMode || !state.loggedIn) return;
     loadRequests();
-  }, [state.loggedIn, loadRequests]);
+  }, [adminMode, state.loggedIn, loadRequests]);
 
   useEffect(() => {
-    if (!state.loggedIn) return;
+    if (adminMode || !state.loggedIn) return;
     if (page === 'requests' || page === 'activity' || page === 'tracking') loadRequests();
     if (page === 'courier') loadCourierQueue();
-  }, [state.loggedIn, page, loadRequests, loadCourierQueue]);
+  }, [adminMode, state.loggedIn, page, loadRequests, loadCourierQueue]);
 
   // Live polling for tracking updates
   useEffect(() => {
-    if (!state.loggedIn || page !== 'tracking') return;
+    if (adminMode || !state.loggedIn || page !== 'tracking') return;
     const interval = setInterval(() => {
       loadRequests();
     }, 4000);
     return () => clearInterval(interval);
-  }, [state.loggedIn, page, loadRequests]);
+  }, [adminMode, state.loggedIn, page, loadRequests]);
 
   // ── Create Order ───────────────────────────────────────────────────────────
   async function handleCreateOrder(orderData) {

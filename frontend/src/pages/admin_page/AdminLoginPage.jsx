@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { login as apiLogin } from '../../api/auth.js';
-import { setStoredToken } from '../../api/client.js';
+import { setStoredToken, clearStoredToken } from '../../api/client.js';
 import './AdminPage.css';
 
 const ADMIN_SESSION_KEY = 'knights_admin_session';
@@ -50,10 +50,12 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
 
     setLoading(true);
     try {
+      clearStoredToken();
       const result = await apiLogin({ email, password });
-      if (result?.access_token) {
-        setStoredToken(result.access_token);
+      if (!result?.access_token || result.access_token === 'dev-token') {
+        throw new Error('Authentication service is not configured in this environment.');
       }
+      setStoredToken(result.access_token);
       onLoginSuccess({
         username: result?.user?.email || email,
         role: 'Operations Admin',

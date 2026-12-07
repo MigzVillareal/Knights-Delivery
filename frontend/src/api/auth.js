@@ -31,11 +31,11 @@ export async function login({ email, password }) {
     return data;
   }
 
-  // If local development without Supabase client keys configured:
-  // Store a placeholder token or pass through
+  // If local development without auth keys configured:
+  // Do not reuse a previous user's token
   return {
     user: { email, fullName: email.split('@')[0] },
-    access_token: getStoredToken() || 'dev-token',
+    access_token: 'dev-token',
   };
 }
 
