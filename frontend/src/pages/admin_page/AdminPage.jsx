@@ -67,24 +67,40 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
     setLoading(true);
     setApiError('');
     try {
-      const [summaryRes, requestsRes, codRes] = await Promise.all([
+      const [summaryResult, requestsResult, codResult] = await Promise.allSettled([
         fetchOperationsSummary(),
         fetchOperationsRequests({ limit: 100 }),
         fetchOperationsCodCollections({ limit: 100 }),
       ]);
-      setSummary(summaryRes || null);
-      setOrders(Array.isArray(requestsRes) ? requestsRes : []);
-      setCodCollections(Array.isArray(codRes) ? codRes : []);
-    } catch (err) {
-      const rawMsg = err?.message || '';
-      const cleanMsg = /supabase/i.test(rawMsg)
-        ? 'Unable to reach the operations service right now. Please try again.'
-        : (rawMsg || 'Failed to load operations data.');
-      setApiError(cleanMsg);
+
+      const firstRejected = [summaryResult, requestsResult, codResult].find(r => r.status === 'rejected');
+
+      if (summaryResult.status === 'fulfilled') {
+        setSummary(summaryResult.value || null);
+      }
+      if (requestsResult.status === 'fulfilled') {
+        setOrders(Array.isArray(requestsResult.value) ? requestsResult.value : []);
+      }
+      if (codResult.status === 'fulfilled') {
+        setCodCollections(Array.isArray(codResult.value) ? codResult.value : []);
+      }
+
+      if (firstRejected) {
+        const err = firstRejected.reason;
+        if (err?.status === 401 && onSignOut) {
+          onSignOut();
+          return;
+        }
+        const rawMsg = err?.message || '';
+        const cleanMsg = /supabase/i.test(rawMsg)
+          ? 'Unable to reach the operations service right now. Please try again.'
+          : (rawMsg || 'Failed to load operations data.');
+        setApiError(cleanMsg);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onSignOut]);
 
   useEffect(() => {
     loadOperationsData();

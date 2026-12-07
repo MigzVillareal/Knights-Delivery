@@ -77,11 +77,11 @@ export async function apiRequest(endpoint, {
   const data = isJson ? await response.json().catch(() => null) : await response.text().catch(() => null);
 
   if (!response.ok) {
-    const message = data?.message || (typeof data === 'string' && data) || `Request failed with status ${response.status}`;
+    const message = data?.error?.message || data?.message || (typeof data === 'string' && data) || `Request failed with status ${response.status}`;
     const error = new Error(message);
     error.status = response.status;
-    error.code = data?.code;
-    error.details = data?.details;
+    error.code = data?.error?.code || data?.code;
+    error.details = data?.error?.details || data?.details;
     error.raw = data;
     throw error;
   }
