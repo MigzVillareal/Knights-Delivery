@@ -139,7 +139,7 @@ export default function App() {
       .then(profile => {
         if (isCancelled || !profile) return;
         setState(s => {
-          const displayName = profile.display_name || s.user?.fullName || 'Student';
+          const displayName = profile.displayName || profile.display_name || s.user?.fullName || 'Student';
           return {
             ...s,
             loggedIn: true,
@@ -218,7 +218,27 @@ export default function App() {
         // profile endpoint optional during initial setup
       }
 
-      const displayName = profile?.display_name || credentials.name || credentials.email.split('@')[0];
+      const metaName = result?.user?.user_metadata?.full_name || '';
+      const metaPhone = result?.user?.user_metadata?.phone || '';
+      const serverName = profile?.displayName || profile?.display_name || '';
+      const serverPhone = profile?.phone || '';
+      const resolvedName = serverName || metaName || credentials.name || credentials.email.split('@')[0];
+      const resolvedPhone = serverPhone || metaPhone || '';
+
+      // Backfill public.profiles if display_name or phone is missing on the server
+      if (token && (!serverName || (!serverPhone && metaPhone))) {
+        try {
+          const synced = await updateProfile({
+            displayName: resolvedName,
+            phone: resolvedPhone || null,
+          });
+          if (synced) profile = synced;
+        } catch {
+          // non-fatal if profile sync fails
+        }
+      }
+
+      const displayName = profile?.displayName || profile?.display_name || resolvedName;
       const userId = result?.user?.id || profile?.id || null;
       setState(s => ({
         ...s,
@@ -229,7 +249,7 @@ export default function App() {
           fullName: displayName,
           first: displayName.split(' ')[0],
           email: credentials.email,
-          phone: profile?.phone || '',
+          phone: profile?.phone || resolvedPhone || '',
           sid: '',
         },
       }));
@@ -255,6 +275,16 @@ export default function App() {
       if (token) setStoredToken(token);
 
       const displayName = credentials.name || credentials.email.split('@')[0];
+      if (token) {
+        try {
+          await updateProfile({
+            displayName,
+            phone: credentials.phone || null,
+          });
+        } catch {
+          // non-fatal if email confirmation is required before token can update profile
+        }
+      }
       const userId = result?.user?.id || null;
       setState(s => ({
         ...s,
@@ -633,7 +663,7 @@ export default function App() {
         ...s,
         user: {
           ...s.user,
-          fullName: updated?.display_name || patch.user?.fullName || s.user.fullName,
+          fullName: updated?.displayName || updated?.display_name || patch.user?.fullName || s.user.fullName,
           phone: updated?.phone || patch.user?.phone || s.user.phone,
         },
       }));

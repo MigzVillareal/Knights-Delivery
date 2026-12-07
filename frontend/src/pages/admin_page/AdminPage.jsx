@@ -216,7 +216,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
           orderCount: 0,
         };
         prev.orderCount += 1;
-        if (!prev.phone && o.customer.phone) prev.phone = o.customer.phone;
+        if (prev.name === 'Student' && o.customer.name) prev.name = o.customer.name;
+        if (prev.phone === 'No phone provided' && o.customer.phone) prev.phone = o.customer.phone;
         custMap.set(o.customer.id, prev);
       }
 
@@ -230,7 +231,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
         };
         prev.tripCount += 1;
         if (o.status === 'delivered') prev.deliveredCount += 1;
-        if (!prev.phone && o.courier.phone) prev.phone = o.courier.phone;
+        if (prev.name === 'Knight Rider' && o.courier.name) prev.name = o.courier.name;
+        if (prev.phone === 'No phone provided' && o.courier.phone) prev.phone = o.courier.phone;
         riderMap.set(o.courier.id, prev);
       }
     });
