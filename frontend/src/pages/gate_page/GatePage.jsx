@@ -11,10 +11,10 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
   const [pass, setPass] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [signupNotice, setSignupNotice] = useState('');
 
   // Signup state
   const [name, setName] = useState('');
-  const [sid, setSid] = useState('');
   const [phone, setPhone] = useState('');
   const [suEmail, setSuEmail] = useState('');
   const [suPass, setSuPass] = useState('');
@@ -37,12 +37,16 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
     e.preventDefault();
     setSignupError('');
     if (!name.trim()) return setSignupError('Please enter your full name.');
-    if (!sid.trim()) return setSignupError('Please enter your student ID.');
     if (phone.replace(/\D/g, '').length !== 10) return setSignupError('Please enter a valid mobile phone number.');
     if (!suEmail.trim()) return setSignupError('Please enter your email.');
     if (suPass.length < 6) return setSignupError('Password must be at least 6 characters.');
     try {
-      await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), sid: sid.trim(), phone: `+63 ${phone}` });
+      const result = await onSignup({ email: suEmail.trim(), password: suPass, name: name.trim(), phone: `+63 ${phone}` });
+      if (result?.requiresEmailConfirmation) {
+        setEmail(suEmail.trim());
+        setForm('login');
+        setSignupNotice(`Check ${suEmail.trim()} for a confirmation link, then log in after confirming your email.`);
+      }
     } catch (err) {
       setSignupError(getAuthErrorMessage(err, 'signup'));
     }
@@ -72,6 +76,9 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
               <div className="authlogo"><i className="fa-solid fa-shield-halved" /></div>
               <h1>Welcome back!</h1>
               <p className="authsub">Log in to your Knights Delivery account</p>
+              {signupNotice && (
+                <p role="status" className="auth-notice">{signupNotice}</p>
+              )}
 
               <form onSubmit={handleLogin} noValidate>
                 <div className="field">
@@ -121,7 +128,7 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
 
               <div className="authfoot">
                 New to Knights Delivery?{' '}
-                <button className="link" type="button" onClick={() => { setForm('signup'); setLoginError(''); }}>Sign Up</button>
+                <button className="link" type="button" onClick={() => { setForm('signup'); setLoginError(''); setSignupNotice(''); }}>Sign Up</button>
               </div>
               <div className="authfoot" style={{ marginTop: 8 }}>
                 Are you an admin?{' '}
@@ -141,14 +148,6 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
                     <span className="lead"><i className="fa-solid fa-user" /></span>
                     <input className="input has-lead" type="text" placeholder="Juan Dela Cruz"
                       value={name} onChange={e => setName(e.target.value)} disabled={loading} required />
-                  </div>
-                </div>
-                <div className="field">
-                  <label>Student ID</label>
-                  <div className="inputwrap">
-                    <span className="lead"><i className="fa-solid fa-id-card" /></span>
-                    <input className="input has-lead" type="text" placeholder="2023-10482"
-                      value={sid} onChange={e => setSid(e.target.value)} disabled={loading} required />
                   </div>
                 </div>
                 <div className="field">

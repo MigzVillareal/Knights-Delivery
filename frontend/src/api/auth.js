@@ -71,10 +71,10 @@ export async function signup({ email, password, fullName, phone }) {
     if (data.access_token) {
       setStoredToken(data.access_token);
     }
-    return data;
+    return { ...data, requiresEmailConfirmation: Boolean(data.user && !data.access_token) };
   }
 
-  return { user: { email, fullName } };
+  return { user: { email, fullName }, requiresEmailConfirmation: false };
 }
 
 /**

@@ -22,3 +22,16 @@ export async function updateProfile({ displayName, phone }) {
   return response?.data || response;
 }
 
+export async function getStudentVerification() {
+  const response = await apiRequest('/profile/student-verification', { method: 'GET' });
+  return response?.data || response;
+}
+
+export async function submitStudentId(studentId) {
+  const response = await apiRequest('/profile/student-verification', {
+    method: 'PUT',
+    body: { studentId },
+  });
+  return response?.data || response;
+}
+

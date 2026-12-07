@@ -61,7 +61,7 @@ Each successful admin action writes an event with the acting admin, prior/next s
 3. Add that account using its email: `insert into public.operations_admins (user_id) select id from auth.users where lower(email) = lower('admin@adnu.edu.ph') on conflict (user_id) do nothing;`.
 4. The operator signs in through the app to receive their own JWT. Never share their password or JWT with a developer; the operator can use their own session when calling the API.
 
-The frontend remains a mockup and is not connected to these APIs, so backend deployment alone does not provide an end-to-end ordering/operations UI or real fulfillment.
+The profile screen connects to the student verification endpoints. Ordering and operations remain mockups, so backend deployment alone does not provide an end-to-end ordering/operations UI or real fulfillment.
 
 ## Student email and ID verification (Phase 3)
 

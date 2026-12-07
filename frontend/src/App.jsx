@@ -273,6 +273,11 @@ export default function App() {
         fullName: credentials.name,
         phone: credentials.phone,
       });
+      if (result.requiresEmailConfirmation) {
+        setState(s => ({ ...s, loadingProfile: false }));
+        return result;
+      }
+
       const token = result.access_token;
       if (token) setStoredToken(token);
 
