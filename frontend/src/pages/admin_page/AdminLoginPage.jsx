@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { login as apiLogin } from '../../api/auth.js';
+import { setStoredToken } from '../../api/client.js';
 import './AdminPage.css';
 
 const ADMIN_SESSION_KEY = 'knights_admin_session';
@@ -28,23 +30,49 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError('');
 
-    const cleanUser = username.trim().toLowerCase();
-    if (cleanUser !== 'admin1' || password !== 'admin1') {
-      setError('Invalid admin credentials. Only authorized admin accounts can sign in.');
+    const input = username.trim();
+    const cleanUser = input.toLowerCase();
+
+    if (cleanUser === 'admin1' && password === 'admin1') {
+      onLoginSuccess({
+        username: 'admin1',
+        role: 'Admin',
+        loggedInAt: new Date().toISOString(),
+      });
       return;
     }
 
-    onLoginSuccess({
-      username: 'admin1',
-      role: 'Admin',
-      loggedInAt: new Date().toISOString(),
-    });
+    if (input.includes('@')) {
+      setLoading(true);
+      try {
+        const result = await apiLogin({ email: input, password });
+        if (result?.access_token) {
+          setStoredToken(result.access_token);
+        }
+        onLoginSuccess({
+          username: result?.user?.email || input,
+          role: 'Operations Admin',
+          loggedInAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        const msg = err?.message && !/supabase/i.test(err.message)
+          ? err.message
+          : 'Invalid admin credentials. Please check your email and password.';
+        setError(msg);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    setError('Invalid admin credentials. Please check your username/email and password.');
   }
 
   return (
@@ -68,13 +96,13 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
 
         <form onSubmit={handleSubmit}>
           <div className="field">
-            <label>Admin Username</label>
+            <label>Admin Email or Username</label>
             <div className="inputwrap">
               <span className="lead"><i className="fa-solid fa-user-shield" /></span>
               <input
                 type="text"
                 className="input has-lead"
-                placeholder="Enter admin username"
+                placeholder="Enter admin email"
                 value={username}
                 onChange={e => { setUsername(e.target.value); setError(''); }}
                 autoComplete="username"
@@ -118,8 +146,8 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary" style={{ marginTop: 18 }}>
-            <i className="fa-solid fa-right-to-bracket" /> Sign In to Admin
+          <button type="submit" className="btn btn-primary" style={{ marginTop: 18 }} disabled={loading}>
+            <i className="fa-solid fa-right-to-bracket" /> {loading ? 'Signing In...' : 'Sign In to Admin'}
           </button>
         </form>
 

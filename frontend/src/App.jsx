@@ -666,6 +666,9 @@ export default function App() {
   }
 
   function handleAdminSignOut() {
+    if (adminSession?.username?.includes('@')) {
+      apiLogout();
+    }
     setStoredAdminSession(null);
     setAdminSession(null);
     setAdminMode(false);
