@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CATS, STATUS_UI, formatOrderId } from '../../data.js';
-import { login as apiLogin } from '../../api/auth.js';
-import { setStoredToken } from '../../api/client.js';
 import {
   fetchOperationsSummary,
   fetchOperationsRequests,
@@ -51,9 +49,6 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
   const [codCollections, setCodCollections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderEvents, setOrderEvents] = useState([]);
@@ -94,29 +89,6 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
   useEffect(() => {
     loadOperationsData();
   }, [loadOperationsData]);
-
-  async function handleConnectBackendAdmin(e) {
-    e.preventDefault();
-    if (!authEmail.trim() || !authPassword) return;
-    setAuthLoading(true);
-    try {
-      const result = await apiLogin({ email: authEmail.trim(), password: authPassword });
-      if (result?.access_token) {
-        setStoredToken(result.access_token);
-      }
-      setAuthPassword('');
-      await loadOperationsData();
-      showAdminToast('Connected to Operations API.');
-    } catch (err) {
-      const rawMsg = err?.message || '';
-      const cleanMsg = /supabase/i.test(rawMsg)
-        ? 'Admin sign-in failed. Please check your credentials.'
-        : (rawMsg || 'Admin sign-in failed.');
-      setApiError(cleanMsg);
-    } finally {
-      setAuthLoading(false);
-    }
-  }
 
   // Open order review modal and fetch real lifecycle events
   async function openReviewModal(order) {
@@ -305,34 +277,9 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
         )}
 
         {apiError && (
-          <div className="admin-error-box" style={{ marginBottom: 18, flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <i className="fa-solid fa-triangle-exclamation" />
-              <span>{apiError} — Sign in with an authorized admin account below to load live data.</span>
-            </div>
-            <form onSubmit={handleConnectBackendAdmin} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <input
-                type="email"
-                className="input"
-                placeholder="Authorized admin email"
-                value={authEmail}
-                onChange={e => setAuthEmail(e.target.value)}
-                style={{ flex: 1, minWidth: 200, padding: '8px 12px', fontSize: 13 }}
-                required
-              />
-              <input
-                type="password"
-                className="input"
-                placeholder="Password"
-                value={authPassword}
-                onChange={e => setAuthPassword(e.target.value)}
-                style={{ flex: 1, minWidth: 160, padding: '8px 12px', fontSize: 13 }}
-                required
-              />
-              <button type="submit" className="admin-btn-sm primary" disabled={authLoading}>
-                <i className="fa-solid fa-key" /> {authLoading ? 'Connecting...' : 'Connect Backend Admin'}
-              </button>
-            </form>
+          <div className="admin-error-box" style={{ marginBottom: 18 }}>
+            <i className="fa-solid fa-triangle-exclamation" />
+            <span>{apiError}</span>
           </div>
         )}
 
