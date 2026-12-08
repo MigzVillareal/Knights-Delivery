@@ -101,7 +101,7 @@ export default function ActivityPage({ state, onNavigate }) {
                   <small>{order.items}</small>
                 </div>
                 <div className="tcell">
-                  <span className={`badge bg-${cat?.cls === 'food' ? 'yellow' : cat?.cls === 'errands' ? 'ok' : cat?.cls === 'printing' ? 'navy' : 'info'}`}>
+                  <span className={`badge bg-${cat?.cls === 'food' ? 'yellow' : cat?.cls === 'errands' ? 'ok' : 'info'}`}>
                     <i className={`fa-solid fa-${cat?.desktop_icon || 'box'}`} />
                     {cat?.name || 'Other'}
                   </span>

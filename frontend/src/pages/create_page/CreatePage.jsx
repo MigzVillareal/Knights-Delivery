@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATS, FIXED_DELIVERY_FEE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
+import { CATS, DAILY_JOE_MENU, FIXED_DELIVERY_FEE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
 import './CreatePage.css';
 
 const STEPS = [
@@ -9,10 +9,9 @@ const STEPS = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { id: 'food', icon: 'fa-burger', label: 'Food', cls: 'c-food' },
+  { id: 'food', icon: 'fa-burger', drinksIcon: 'fa-mug-hot', label: 'Food & Drinks', cls: 'c-food' },
   { id: 'supplies', icon: 'fa-pen-ruler', label: 'Supplies', cls: 'c-supplies' },
   { id: 'errands', icon: 'fa-person-running', label: 'Errands', cls: 'c-errands' },
-  { id: 'printing', icon: 'fa-print', label: 'Printing', cls: 'c-printing' },
 ];
 
 const PAYMENT_OPTIONS = [
@@ -20,10 +19,23 @@ const PAYMENT_OPTIONS = [
   { id: 'E-Wallet', icon: 'fa-wallet', label: 'E-Wallet' },
 ];
 
+function formatDailyJoeItems(qtyMap) {
+  return DAILY_JOE_MENU
+    .filter(item => (qtyMap[item.id] || 0) > 0)
+    .map(item => {
+      const qty = qtyMap[item.id];
+      return qty > 1 ? `${qty}x ${item.name}` : item.name;
+    })
+    .join(', ');
+}
+
 export default function CreatePage({ initialCategory = '', onSubmit }) {
   const [step, setStep] = useState(1);
   const [items, setItems] = useState('');
   const [cat, setCat] = useState(initialCategory || '');
+  const [foodBranch, setFoodBranch] = useState('');
+  const [showBranchModal, setShowBranchModal] = useState(false);
+  const [menuQty, setMenuQty] = useState({});
   const [pickup, setPickup] = useState("Bam-Bam's Canteen");
   const [pickupFocused, setPickupFocused] = useState(false);
   const [activePickupIndex, setActivePickupIndex] = useState(-1);
@@ -40,6 +52,15 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
   const stepHeadingRef = useRef(null);
 
   const fee = FIXED_DELIVERY_FEE;
+  const isFoodAndDrinks = cat === 'food';
+  const isDailyJoe = isFoodAndDrinks && foodBranch === 'daily_joe';
+  const isCustomFood = isFoodAndDrinks && foodBranch === 'custom';
+  const selectedMenuEntries = DAILY_JOE_MENU.filter(item => (menuQty[item.id] || 0) > 0);
+  const menuSubtotal = isDailyJoe
+    ? selectedMenuEntries.reduce((sum, item) => sum + item.price * (menuQty[item.id] || 0), 0)
+    : 0;
+  const finalTotal = menuSubtotal + fee;
+
   const catInfo = CATS[cat];
   const pickupMatches = PICKUP_LOCATIONS.filter(location =>
     location.toLowerCase().includes(pickup.trim().toLowerCase())
@@ -49,7 +70,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
   );
 
   useEffect(() => {
-    if (initialCategory) {
+    if (initialCategory && initialCategory !== 'printing') {
       setCat(initialCategory);
       setErrors(current => ({ ...current, cat: '' }));
     }
@@ -61,12 +82,72 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
     stepHeadingRef.current?.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
   }, [step]);
 
+  function handleSelectCategory(nextCat) {
+    setCat(nextCat);
+    setErrors(current => ({ ...current, cat: '', foodBranch: '', items: '', pickup: '' }));
+    if (nextCat !== 'food') {
+      setFoodBranch('');
+      setMenuQty({});
+      if (!pickup || pickup === 'Daily Joe') {
+        setPickup("Bam-Bam's Canteen");
+      }
+    }
+  }
+
+  function handleSelectBranch(branch) {
+    setFoodBranch(branch);
+    setShowBranchModal(false);
+    setErrors(current => ({ ...current, foodBranch: '', items: '', pickup: '' }));
+    if (branch === 'daily_joe') {
+      setPickup('Daily Joe');
+      setItems(formatDailyJoeItems(menuQty));
+    } else {
+      setMenuQty({});
+      setPickup(prev => (prev === 'Daily Joe' || prev === "Bam-Bam's Canteen" ? '' : prev));
+      setItems('');
+    }
+  }
+
+  function updateMenuItemQty(itemId, delta) {
+    setMenuQty(prev => {
+      const currentQty = prev[itemId] || 0;
+      const nextQty = Math.max(0, currentQty + delta);
+      const nextMap = { ...prev };
+      if (nextQty === 0) {
+        delete nextMap[itemId];
+      } else {
+        nextMap[itemId] = nextQty;
+      }
+      setItems(formatDailyJoeItems(nextMap));
+      setErrors(current => ({ ...current, items: '' }));
+      return nextMap;
+    });
+  }
+
+  function toggleMenuItem(itemId) {
+    const currentQty = menuQty[itemId] || 0;
+    updateMenuItemQty(itemId, currentQty > 0 ? -currentQty : 1);
+  }
+
   function validateStep(stepToValidate) {
     const nextErrors = {};
 
     if (stepToValidate === 1) {
-      if (!items.trim()) nextErrors.items = 'Tell us what to get or do.';
       if (!cat) nextErrors.cat = 'Please pick a category.';
+      if (cat === 'food') {
+        if (!foodBranch) {
+          nextErrors.foodBranch = 'Please select a branch.';
+        } else if (foodBranch === 'daily_joe') {
+          if (selectedMenuEntries.length === 0) {
+            nextErrors.items = 'Please choose at least one drink from the Daily Joe menu.';
+          }
+        } else if (foodBranch === 'custom') {
+          if (!pickup.trim()) nextErrors.pickup = 'Please enter the branch name.';
+          if (!items.trim()) nextErrors.items = 'Tell us what to order.';
+        }
+      } else if (!items.trim()) {
+        nextErrors.items = 'Tell us what to get or do.';
+      }
     }
 
     if (stepToValidate === 2) {
@@ -105,10 +186,15 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
       notes,
       payment,
       fee,
+      itemTotal: menuSubtotal,
+      totalAmount: finalTotal,
     });
 
     setItems('');
     setCat('');
+    setFoodBranch('');
+    setMenuQty({});
+    setPickup("Bam-Bam's Canteen");
     setDrop('');
     setDropFloor('');
     setDropRoom('');
@@ -216,10 +302,17 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                       className={`cat ${option.cls}${cat === option.id ? ' sel' : ''}`}
                       type="button"
                       aria-pressed={cat === option.id}
-                      onClick={() => { setCat(option.id); setErrors(current => ({ ...current, cat: '' })); }}
+                      onClick={() => handleSelectCategory(option.id)}
                     >
                       <span className="catcheck"><i className="fa-solid fa-check" /></span>
-                      <i className={`fa-solid ${option.icon}`} />
+                      {option.drinksIcon ? (
+                        <div className="cat-icons" aria-hidden="true">
+                          <i className={`fa-solid ${option.icon}`} />
+                          <i className={`fa-solid ${option.drinksIcon}`} />
+                        </div>
+                      ) : (
+                        <i className={`fa-solid ${option.icon}`} />
+                      )}
                       <span>{option.label}</span>
                     </button>
                   ))}
@@ -227,24 +320,140 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                 {errors.cat && <div className="hint show" id="create-category-error" role="alert">{errors.cat}</div>}
               </div>
 
-              <div className="field">
-                <label htmlFor="cs-items">What do you need? <span className="req">*</span></label>
-                <textarea
-                  className={`input${errors.items ? ' invalid' : ''}`}
-                  id="cs-items"
-                  rows={4}
-                  placeholder="e.g. 2 pcs. lechon manok, 1 rice"
-                  value={items}
-                  aria-invalid={Boolean(errors.items)}
-                  aria-describedby={errors.items ? 'cs-items-error' : undefined}
-                  onChange={event => {
-                    setItems(event.target.value);
-                    setErrors(current => ({ ...current, items: '' }));
-                  }}
-                />
-                {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
-                <p className="create-field-note">Include quantities or any details that will help your courier.</p>
-              </div>
+              {isFoodAndDrinks ? (
+                <>
+                  <div className="field">
+                    <label>Select branch <span className="req">*</span></label>
+                    <button
+                      type="button"
+                      className={`selectrow create-branch-select${errors.foodBranch ? ' invalid' : ''}`}
+                      onClick={() => setShowBranchModal(true)}
+                      style={{ width: '100%', textAlign: 'left' }}
+                    >
+                      <div className="tile t-food" style={{ width: 42, height: 42, borderRadius: 13 }}>
+                        <i className={`fa-solid ${isDailyJoe ? 'fa-mug-hot' : 'fa-store'}`} style={{ fontSize: 18 }} />
+                      </div>
+                      <div className={`grow${!foodBranch ? ' ph' : ''}`}>
+                        {isDailyJoe ? 'Daily Joe' : isCustomFood ? 'Custom' : 'Select branch'}
+                      </div>
+                      <i className="fa-solid fa-chevron-down" style={{ color: 'var(--muted)', fontSize: 16 }} />
+                    </button>
+                    {errors.foodBranch && <div className="hint show" role="alert">{errors.foodBranch}</div>}
+                  </div>
+
+                  {isDailyJoe && (
+                    <div className="field">
+                      <label>Daily Joe Menu <span className="req">*</span></label>
+                      <div className="create-menu-grid">
+                        {DAILY_JOE_MENU.map(item => {
+                          const qty = menuQty[item.id] || 0;
+                          const isSelected = qty > 0;
+                          return (
+                            <div
+                              key={item.id}
+                              className={`create-menu-card${isSelected ? ' is-selected' : ''}`}
+                              onClick={() => toggleMenuItem(item.id)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  toggleMenuItem(item.id);
+                                }
+                              }}
+                            >
+                              <div className="create-menu-info">
+                                <b>{item.name}</b>
+                                <span>₱{item.price}</span>
+                              </div>
+                              {isSelected ? (
+                                <div className="create-menu-qty" onClick={e => e.stopPropagation()}>
+                                  <button type="button" aria-label={`Decrease ${item.name}`} onClick={() => updateMenuItemQty(item.id, -1)}>
+                                    <i className="fa-solid fa-minus" />
+                                  </button>
+                                  <span>{qty}</span>
+                                  <button type="button" aria-label={`Increase ${item.name}`} onClick={() => updateMenuItemQty(item.id, 1)}>
+                                    <i className="fa-solid fa-plus" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="create-menu-add"><i className="fa-solid fa-plus" /></span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
+                      {menuSubtotal > 0 && (
+                        <div className="create-menu-subtotal">
+                          <span>Selected items subtotal:</span>
+                          <b>₱{menuSubtotal}</b>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isCustomFood && (
+                    <>
+                      <div className="field">
+                        <label htmlFor="cs-custom-branch">Branch name <span className="req">*</span></label>
+                        <div className="inputwrap">
+                          <span className="lead"><i className="fa-solid fa-store" /></span>
+                          <input
+                            className={`input has-lead${errors.pickup ? ' invalid' : ''}`}
+                            id="cs-custom-branch"
+                            placeholder="e.g. Bam-Bam's Canteen, Funhan Mart"
+                            value={pickup}
+                            onChange={event => {
+                              setPickup(event.target.value);
+                              setErrors(current => ({ ...current, pickup: '' }));
+                            }}
+                          />
+                        </div>
+                        {errors.pickup && <div className="hint show" role="alert">{errors.pickup}</div>}
+                      </div>
+
+                      <div className="field">
+                        <label htmlFor="cs-items">Your order <span className="req">*</span></label>
+                        <textarea
+                          className={`input${errors.items ? ' invalid' : ''}`}
+                          id="cs-items"
+                          rows={4}
+                          placeholder="e.g. 2 pcs. lechon manok, 1 rice"
+                          value={items}
+                          aria-invalid={Boolean(errors.items)}
+                          aria-describedby={errors.items ? 'cs-items-error' : undefined}
+                          onChange={event => {
+                            setItems(event.target.value);
+                            setErrors(current => ({ ...current, items: '' }));
+                          }}
+                        />
+                        {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
+                        <p className="create-field-note">Include quantities or any details that will help your courier.</p>
+                      </div>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="field">
+                  <label htmlFor="cs-items">What do you need? <span className="req">*</span></label>
+                  <textarea
+                    className={`input${errors.items ? ' invalid' : ''}`}
+                    id="cs-items"
+                    rows={4}
+                    placeholder="e.g. 2 pcs. lechon manok, 1 rice"
+                    value={items}
+                    aria-invalid={Boolean(errors.items)}
+                    aria-describedby={errors.items ? 'cs-items-error' : undefined}
+                    onChange={event => {
+                      setItems(event.target.value);
+                      setErrors(current => ({ ...current, items: '' }));
+                    }}
+                  />
+                  {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
+                  <p className="create-field-note">Include quantities or any details that will help your courier.</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -454,11 +663,30 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
               </div>
 
               <div className="feebox create-fee-box">
-                <div>
-                  <small>Fixed delivery fee</small>
-                  <b>₱{fee}</b>
-                </div>
-                <i className="fa-solid fa-receipt" />
+                {menuSubtotal > 0 ? (
+                  <div style={{ width: '100%' }}>
+                    <div className="create-fee-breakdown">
+                      <span>Order subtotal</span>
+                      <span>₱{menuSubtotal}</span>
+                    </div>
+                    <div className="create-fee-breakdown">
+                      <span>Delivery fee</span>
+                      <span>₱{fee}</span>
+                    </div>
+                    <div className="create-fee-total">
+                      <small>Total amount</small>
+                      <b>₱{finalTotal}</b>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <small>Fixed delivery fee</small>
+                      <b>₱{fee}</b>
+                    </div>
+                    <i className="fa-solid fa-receipt" />
+                  </>
+                )}
               </div>
               <p className="smallnote create-cancellation-note">Free cancellation until a courier picks up your items.</p>
             </div>
@@ -487,6 +715,55 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
           Step {step} of {STEPS.length}: {STEPS[step - 1].title}
         </span>
       </div>
+
+      {/* Select branch modal dropdown */}
+      {showBranchModal && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(14,12,36,.5)', backdropFilter: 'blur(2px)' }}
+          onClick={() => setShowBranchModal(false)}
+        >
+          <div
+            style={{
+              position: 'fixed',
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%,-50%)',
+              background: 'var(--surface)',
+              borderRadius: 24,
+              padding: '24px 20px 26px',
+              width: 'calc(100vw - 32px)',
+              maxWidth: 380,
+              boxSizing: 'border-box',
+              boxShadow: 'var(--shadow-pop)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 19, color: 'var(--ink)', marginBottom: 14 }}>
+              Select branch
+            </h2>
+            {[
+              { id: 'daily_joe', label: 'Daily Joe', sub: 'Choose drinks from Daily Joe menu', icon: 'fa-mug-hot' },
+              { id: 'custom', label: 'Custom', sub: 'Enter any branch name and order', icon: 'fa-store' },
+            ].map(opt => (
+              <div
+                key={opt.id}
+                className="mrowz"
+                style={{ cursor: 'pointer', padding: '13px 8px' }}
+                onClick={() => handleSelectBranch(opt.id)}
+              >
+                <span className="tile t-food" style={{ width: 44, height: 44 }}>
+                  <i className={`fa-solid ${opt.icon}`} style={{ fontSize: 18 }} />
+                </span>
+                <div className="grow">
+                  <b>{opt.label}</b>
+                  <small>{opt.sub}</small>
+                </div>
+                {foodBranch === opt.id && <i className="fa-solid fa-check" style={{ color: 'var(--navy)', fontSize: 16 }} />}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

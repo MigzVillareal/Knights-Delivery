@@ -44,14 +44,12 @@ export function cacheOrderDetails(id, details) {
 const DEFAULT_PICKUPS = {
   food: "Bam-Bam's Canteen",
   supplies: 'Daily Joe',
-  printing: 'Cyberdome Graphics',
   errands: 'Xavier Hall',
 };
 
 const DEFAULT_DROPOFFS = {
   food: 'Phelan',
   supplies: 'Alingal',
-  printing: 'Santos',
   errands: 'Bonoan',
 };
 
@@ -155,9 +153,24 @@ export function normalizeRequest(raw) {
     || raw.courierName
     || raw.runner_name
     || raw.runnerName
+    || raw.courier?.displayName
+    || raw.courier?.display_name
+    || raw.courier?.name
+    || raw.runner?.displayName
     || raw.runner?.display_name
     || raw.runner?.name
     || null;
+
+  const courierPhone = raw.courier_phone
+    || raw.courierPhone
+    || raw.runner_phone
+    || raw.runnerPhone
+    || raw.courier?.phone
+    || raw.runner?.phone
+    || '';
+
+  const itemTotal = Number(raw.itemTotal ?? raw.item_total ?? cached?.itemTotal ?? 0) || 0;
+  const totalAmount = itemTotal > 0 ? itemTotal + (Number(fee) || 20) : (Number(fee) || 20);
 
   const id = raw.id || `REQ-${Date.now()}`;
 
@@ -174,19 +187,25 @@ export function normalizeRequest(raw) {
     status,
     stage: STATUS_STAGE_MAP[status] ?? 0,
     fee,
+    itemTotal,
+    totalAmount,
     tip,
     time: raw.time || formattedTime,
     notes: raw.handoff_note || raw.handoffNote || '',
-    runnerId: raw.assigned_runner_id || null,
+    runnerId: raw.assigned_runner_id || raw.assignedRunnerId || raw.courier?.id || raw.runner?.id || null,
     courierName,
+    courierPhone,
     customerId,
     student: raw.customer_name
+      || raw.customerName
       || raw.customer?.name
+      || raw.customer?.displayName
       || raw.customer?.display_name
       || (raw.student && raw.student !== 'Student' ? raw.student : null)
       || cached?.customerName
       || 'Student',
     phone: raw.customer_phone
+      || raw.customerPhone
       || raw.customer?.phone
       || raw.phone
       || cached?.customerPhone

@@ -63,7 +63,6 @@ export default function GatePage({ onLogin, onSignup, onAdminClick, loading }) {
           <div className="gate-feats">
             <span className="gate-feat"><i className="fa-solid fa-person-running" />Live courier tracking</span>
             <span className="gate-feat"><i className="fa-solid fa-wallet" />Pay with Cash or E-Wallet</span>
-            <span className="gate-feat"><i className="fa-solid fa-comment" />Chat with your courier</span>
           </div>
         </div>
       </div>

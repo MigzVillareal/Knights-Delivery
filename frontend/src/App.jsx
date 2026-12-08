@@ -39,7 +39,6 @@ import Sidebar from './components/Sidebar.jsx';
 import Topbar from './components/Topbar.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import NotifsDrawer from './components/NotifsDrawer.jsx';
-import ChatDrawer from './components/ChatDrawer.jsx';
 
 const SESSION_STORAGE_KEY = 'knights_delivery_session';
 
@@ -93,8 +92,6 @@ export default function App() {
   const [page, setPage] = useState(() => getInitialPage());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifsOpen, setNotifsOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatRecipient, setChatRecipient] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', icon: 'fa-circle-check' });
 
   // Sync dark mode class on document body
@@ -516,6 +513,8 @@ export default function App() {
         created.title = orderData.items;
         created.student = studentName;
         created.phone = studentPhone;
+        created.itemTotal = Number(orderData.itemTotal) || 0;
+        created.totalAmount = created.itemTotal > 0 ? created.itemTotal + (created.fee || 20) : (created.fee || 20);
         if (state.user?.id) created.customerId = state.user.id;
         cacheOrderDetails(created.id, {
           pickup: pickupLoc,
@@ -523,6 +522,7 @@ export default function App() {
           items: orderData.items,
           title: orderData.items,
           cat: orderData.cat,
+          itemTotal: created.itemTotal,
           customerId: state.user?.id,
           customerName: studentName,
           customerPhone: studentPhone,
@@ -681,17 +681,6 @@ export default function App() {
     }
   }
 
-  // ── Chat ───────────────────────────────────────────────────────────────────
-  function handleOpenChat(recipientInfo) {
-    setChatRecipient(recipientInfo || null);
-    setChatOpen(true);
-  }
-
-  function handleSendMessage(text) {
-    const timeStr = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    setState(s => ({ ...s, chat: [...(s.chat || []), { from: 'me', text, time: timeStr }] }));
-  }
-
   // ── Notifications ──────────────────────────────────────────────────────────
   function handleMarkAllNotifsRead() {
     setState(s => ({ ...s, notifs: (s.notifs || []).map(n => ({ ...n, read: true })) }));
@@ -798,7 +787,6 @@ export default function App() {
               {page === 'tracking' && (
                 <TrackingPage
                   state={state}
-                  onOpenChat={() => handleOpenChat(null)}
                   onSelectOrder={id => setState(s => ({ ...s, trackingOrderId: id }))}
                 />
               )}
@@ -818,7 +806,6 @@ export default function App() {
                   onAccept={handleAcceptOrder}
                   onAdvance={handleAdvanceDelivery}
                   onNavigate={handleNavigate}
-                  onOpenChat={handleOpenChat}
                   onRefreshQueue={loadCourierQueue}
                 />
               )}
@@ -838,14 +825,6 @@ export default function App() {
             onClose={() => setNotifsOpen(false)}
             notifs={state.notifs}
             onMarkAllRead={handleMarkAllNotifsRead}
-          />
-
-          <ChatDrawer
-            isOpen={chatOpen}
-            onClose={() => setChatOpen(false)}
-            chatMessages={state.chat}
-            onSendMessage={handleSendMessage}
-            recipient={chatRecipient}
           />
         </div>
       )}

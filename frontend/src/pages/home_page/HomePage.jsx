@@ -5,10 +5,9 @@ export default function HomePage({ state, onNavigate }) {
   const recentOrders = orders.slice(0, 3);
 
   const categoryCards = [
-    { cat: 'food',     label: 'Food',     sub: 'Meals, snacks & drinks',    icon: 'fa-burger' },
-    { cat: 'supplies', label: 'Supplies', sub: 'School & personal items',   icon: 'fa-pen-ruler' },
-    { cat: 'errands',  label: 'Errands',  sub: 'Pickups & quick tasks',     icon: 'fa-person-running' },
-    { cat: 'printing', label: 'Printing', sub: 'Print, copy & thesis',      icon: 'fa-print' },
+    { cat: 'food',     label: 'Food & Drinks', sub: 'Meals, snacks & drinks',  icon: 'fa-burger', drinksIcon: 'fa-mug-hot' },
+    { cat: 'supplies', label: 'Supplies',      sub: 'School & personal items', icon: 'fa-pen-ruler' },
+    { cat: 'errands',  label: 'Errands',       sub: 'Pickups & quick tasks',   icon: 'fa-person-running' },
   ];
 
   const statusLabel = {
@@ -54,9 +53,18 @@ export default function HomePage({ state, onNavigate }) {
 
       {/* Category grid */}
       <div className="catgrid" id="catGrid">
-        {categoryCards.map(({ cat, label, sub, icon }) => (
+        {categoryCards.map(({ cat, label, sub, icon, drinksIcon }) => (
           <div key={cat} className={`catcard c-${cat}`} onClick={() => onNavigate('create', cat)}>
-            <span className="cic"><i className={`fa-solid ${icon}`} /></span>
+            <span className="cic">
+              {drinksIcon ? (
+                <span className="cic-pair" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 18 }}>
+                  <i className={`fa-solid ${icon}`} />
+                  <i className={`fa-solid ${drinksIcon}`} />
+                </span>
+              ) : (
+                <i className={`fa-solid ${icon}`} />
+              )}
+            </span>
             <div><b>{label}</b><small>{sub}</small></div>
           </div>
         ))}

@@ -5,11 +5,9 @@ import { useState, useEffect } from 'react';
 const POPULAR_SEARCHES = [
   { name: "Lechon Manok (whole)", cat: "food", price: "₱120", shop: "Bam-Bam's Canteen", icon: "fa-burger" },
   { name: "Rice Meal Combo", cat: "food", price: "₱85", shop: "Bam-Bam's Canteen", icon: "fa-burger" },
-  { name: "Iced Latte", cat: "food", price: "₱95", shop: "Daily Joe", icon: "fa-mug-hot" },
+  { name: "Spanish Latte (16oz / Hot)", cat: "food", price: "₱55", shop: "Daily Joe", icon: "fa-mug-hot" },
   { name: "Snack & Drinks Pack", cat: "food", price: "₱75", shop: "Funhan Mart", icon: "fa-burger" },
   { name: "School Supplies Kit", cat: "supplies", price: "₱95", shop: "Daily Joe", icon: "fa-file" },
-  { name: "Photocopy (10 pages)", cat: "printing", price: "₱20", shop: "Cyberdome Graphics", icon: "fa-print" },
-  { name: "Thesis Printing (colored)", cat: "printing", price: "₱150", shop: "Cyberdome Graphics", icon: "fa-print" },
   { name: "Claim documents", cat: "errands", price: "₱30", shop: "Xavier Hall", icon: "fa-person-running" },
 ];
 
@@ -48,7 +46,7 @@ export default function SearchModal({ isOpen, onClose, onSelectSearch }) {
           <i className="fa-solid fa-magnifying-glass" />
           <input
             type="text"
-            placeholder="Search food, supplies, printing, campus spots..."
+            placeholder="Search food & drinks, supplies, errands, campus spots..."
             value={query}
             onChange={e => setQuery(e.target.value)}
             autoFocus
@@ -59,7 +57,7 @@ export default function SearchModal({ isOpen, onClose, onSelectSearch }) {
           <div className="sm-title">{query ? 'Search Results' : 'Popular Campus Requests'}</div>
           {filtered.length === 0 ? (
             <div style={{ padding: '24px 10px', color: 'var(--muted)', textAlign: 'center', fontWeight: 600 }}>
-              No matches found for "{query}". Try "food", "print", or "bookstore".
+              No matches found for "{query}". Try "food", "latte", or "supplies".
             </div>
           ) : (
             filtered.map((item, idx) => (

@@ -1,10 +1,9 @@
 // Shared data constants for Knights Delivery
 
 export const CATS = {
-  food:     { name: 'Food',     icon: 'fa-solid fa-burger',         cls: 'food',     desktop_icon: 'burger' },
-  supplies: { name: 'Supplies', icon: 'fa-solid fa-pen-ruler',      cls: 'supplies', desktop_icon: 'pen-ruler' },
-  errands:  { name: 'Errands',  icon: 'fa-solid fa-person-running', cls: 'errands',  desktop_icon: 'person-running' },
-  printing: { name: 'Printing', icon: 'fa-solid fa-print',          cls: 'printing', desktop_icon: 'print' },
+  food:     { name: 'Food & Drinks', icon: 'fa-solid fa-burger',         drinksIcon: 'fa-solid fa-mug-hot', cls: 'food',     desktop_icon: 'burger' },
+  supplies: { name: 'Supplies',      icon: 'fa-solid fa-pen-ruler',      cls: 'supplies', desktop_icon: 'pen-ruler' },
+  errands:  { name: 'Errands',       icon: 'fa-solid fa-person-running', cls: 'errands',  desktop_icon: 'person-running' },
 };
 
 export function catCls(cat) {
@@ -50,8 +49,18 @@ export const PICKUP_LOCATIONS = [
   'Daily Joe',
   'Funhan Mart',
   'Xavier Hall',
-  'Cyberdome Graphics',
   'Canteen (Bonoan)',
+];
+
+export const DAILY_JOE_MENU = [
+  { id: 'spanish-latte', name: 'Spanish Latte (16oz / Hot)', price: 55 },
+  { id: 'caramel-macchiato', name: 'Caramel Macchiato (16oz)', price: 55 },
+  { id: 'coco-latte', name: 'Coco Latte (16oz)', price: 55 },
+  { id: 'mocha-latte', name: 'Mocha Latte (16oz)', price: 55 },
+  { id: 'vanilla-americano', name: 'Vanilla Americano (16oz)', price: 55 },
+  { id: 'matcha-latte', name: 'Matcha Latte (16oz / Hot)', price: 55 },
+  { id: 'ube-latte', name: 'Ube Latte (16oz)', price: 55 },
+  { id: 'strawberry-latte', name: 'Strawberry Latte (16oz)', price: 55 },
 ];
 
 export const DROPOFF_LOCATIONS = [
@@ -71,7 +80,7 @@ export const TIME_OPTIONS = [
 ];
 
 export const FIXED_DELIVERY_FEE = 20;
-export const FEE_BASE = { food: 20, supplies: 20, errands: 20, printing: 20 };
+export const FEE_BASE = { food: 20, supplies: 20, errands: 20 };
 
 export const FAQ_ITEMS = [
   { q: 'How is the delivery fee calculated?', a: 'All campus deliveries have a fixed delivery fee of ₱20.' },

@@ -10,7 +10,7 @@ function getOrderDescription(order) {
   return `${cat} Delivery Order`;
 }
 
-export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNavigate, onOpenChat, onRefreshQueue }) {
+export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNavigate, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
   const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [], activeCourierOrderId } = state;
 
@@ -258,30 +258,6 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
                 <div style={{ flex: 1 }}>
                   <b style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>{activeOrder.student || 'Student'}</b>
                   <small style={{ display: 'block', color: 'var(--muted)', fontWeight: 700 }}>{activeOrder.phone || 'No phone provided'}</small>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    className="minibtn primary"
-                    type="button"
-                    onClick={() => {
-                      if (onOpenChat) {
-                        onOpenChat({
-                          name: activeOrder.student || 'Student',
-                          subtitle: `Student · ${activeOrder.shortId || formatOrderId(activeOrder.id)}`,
-                          avatar: (activeOrder.student || 'ST')
-                            .split(' ')
-                            .map(w => w[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase(),
-                          placeholder: `Message ${activeOrder.student || 'student'}...`,
-                          isCourierMode: true,
-                        });
-                      }
-                    }}
-                  >
-                    <i className="fa-solid fa-comment" /> Chat
-                  </button>
                 </div>
               </div>
               <div className="route-container">

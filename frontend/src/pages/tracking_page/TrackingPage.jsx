@@ -1,6 +1,6 @@
 import { CATS, STAGES, formatOrderId } from '../../data.js';
 
-export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
+export default function TrackingPage({ state, onSelectOrder }) {
   const orders = state.orders || [];
   const trackedId = state.trackingOrderId;
   const activeOrder = (trackedId ? orders.find(o => o.id === trackedId) : null)
@@ -29,16 +29,6 @@ export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
   const courierInitials = realCourierName
     ? (realCourierName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'KC')
     : 'KC';
-
-  function handleChat() {
-    if (onOpenChat) {
-      onOpenChat({
-        name: courierAssigned ? displayCourierName : 'Knight Support',
-        subtitle: `Courier · ${activeOrder.shortId || formatOrderId(activeOrder.id)}`,
-        avatar: courierInitials,
-      });
-    }
-  }
 
   const STEP_ICONS = ['fa-inbox', 'fa-user', 'fa-location-dot', 'fa-circle-check'];
 
@@ -102,17 +92,6 @@ export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
             </p>
             <div className="progress">
               <i style={{ width: isDelivered ? '100%' : `${((stageIdx + 1) / STAGES.length) * 100}%` }} />
-            </div>
-            <div className="tk-btns">
-              {isDelivered ? (
-                <button className="tk-main" onClick={handleChat} type="button" style={{ width: '100%', background: 'var(--navy)' }}>
-                  <i className="fa-solid fa-circle-check" /> Order Complete
-                </button>
-              ) : (
-                <button className="tk-main" onClick={handleChat} type="button" style={{ width: '100%' }}>
-                  <i className="fa-solid fa-comment" /> Chat with courier
-                </button>
-              )}
             </div>
           </div>
 
@@ -188,11 +167,6 @@ export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
                 </p>
               </div>
             </div>
-            <div style={{ marginTop: 14 }}>
-              <button className="minibtn primary" onClick={handleChat} style={{ width: '100%', padding: '10px 8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }} type="button">
-                <i className="fa-solid fa-comment" /> Chat with courier
-              </button>
-            </div>
           </div>
 
           <div className="panel" id="tr-summary">
@@ -201,7 +175,13 @@ export default function TrackingPage({ state, onOpenChat, onSelectOrder }) {
               {[
                 { icon: 'fa-box', label: 'Items', val: activeOrder.items },
                 { icon: 'fa-location-dot', label: 'Drop-off', val: activeOrder.dropoff },
-                { icon: 'fa-receipt', label: 'Delivery fee', val: `₱${activeOrder.fee || 20}` },
+                ...(activeOrder.itemTotal > 0
+                  ? [
+                      { icon: 'fa-mug-hot', label: 'Order subtotal', val: `₱${activeOrder.itemTotal}` },
+                      { icon: 'fa-receipt', label: 'Delivery fee', val: `₱${activeOrder.fee || 20}` },
+                      { icon: 'fa-peso-sign', label: 'Total amount', val: `₱${activeOrder.itemTotal + (activeOrder.fee || 20)}` },
+                    ]
+                  : [{ icon: 'fa-receipt', label: 'Delivery fee', val: `₱${activeOrder.fee || 20}` }]),
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1.5px dashed var(--line-2)', alignItems: 'flex-start' }}>
                   <div style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--navy-tint)', color: 'var(--navy-soft)', display: 'grid', placeItems: 'center' }}>
