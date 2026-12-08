@@ -20,8 +20,8 @@ export default function TrackingPage({ state, onSelectOrder }) {
   }
 
   const cat = CATS[activeOrder.cat];
-  const isDelivered = activeOrder.status === 'delivered' || activeOrder.status === 'completed' || (activeOrder.stage !== undefined && activeOrder.stage >= 3);
-  const stageIdx = isDelivered ? 3 : (activeOrder.stage ?? 0);
+  const isDelivered = activeOrder.status === 'delivered' || activeOrder.status === 'completed' || (activeOrder.stage !== undefined && activeOrder.stage >= 5);
+  const stageIdx = isDelivered ? 5 : (activeOrder.stage ?? 0);
 
   const courierAssigned = Boolean(activeOrder.runnerId || activeOrder.courierName || stageIdx > 0);
   const realCourierName = activeOrder.courierName || activeOrder.runnerName || null;
@@ -30,7 +30,7 @@ export default function TrackingPage({ state, onSelectOrder }) {
     ? (realCourierName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'KC')
     : 'KC';
 
-  const STEP_ICONS = ['fa-inbox', 'fa-user', 'fa-location-dot', 'fa-circle-check'];
+  const STEP_ICONS = ['fa-inbox', 'fa-user', 'fa-person-running', 'fa-box', 'fa-location-dot', 'fa-circle-check'];
 
   return (
     <section className="page active" id="page-tracking">
@@ -86,9 +86,15 @@ export default function TrackingPage({ state, onSelectOrder }) {
                 </span>
               )}
             </div>
-            <div className="tk-eta">{isDelivered ? 'Delivered' : (STAGES[stageIdx]?.label || 'On the way')}</div>
+            <div className="tk-eta">{isDelivered ? 'Delivered' : (STAGES[stageIdx]?.label || 'Finding a courier')}</div>
             <p className="tk-sub">
-              {isDelivered ? `Successfully delivered to ${activeOrder.dropoff}` : `Delivering to ${activeOrder.dropoff}`}
+              {isDelivered
+                ? `Successfully delivered to ${activeOrder.dropoff}`
+                : stageIdx >= 4
+                ? `Your order is on its way to ${activeOrder.dropoff}`
+                : stageIdx >= 2
+                ? `Pickup location: ${activeOrder.pickup}`
+                : `Delivering to ${activeOrder.dropoff}`}
             </p>
             <div className="progress">
               <i style={{ width: isDelivered ? '100%' : `${((stageIdx + 1) / STAGES.length) * 100}%` }} />
@@ -126,6 +132,7 @@ export default function TrackingPage({ state, onSelectOrder }) {
                         {stage.sub
                           .replace('A Knight Courier', realCourierName || 'A Knight Courier')
                           .replace('{courier}', realCourierName || 'A Knight Courier')
+                          .replace('{pickup}', activeOrder.pickup)
                           .replace('{dropoff}', activeOrder.dropoff)}
                       </p>
                     </div>
@@ -138,10 +145,14 @@ export default function TrackingPage({ state, onSelectOrder }) {
               <span>
                 {isDelivered
                   ? 'Order delivered successfully! Thank you for using Knights Delivery.'
-                  : stageIdx === 2
+                  : stageIdx >= 4
                   ? `Courier is heading to ${activeOrder.dropoff}`
+                  : stageIdx === 3
+                  ? `Order picked up from ${activeOrder.pickup}. The courier is getting ready to head to ${activeOrder.dropoff}.`
+                  : stageIdx === 2
+                  ? `Courier is heading to pick up your order at ${activeOrder.pickup}`
                   : stageIdx === 1
-                  ? `${realCourierName ? `${realCourierName} has` : 'A Knight Courier has'} accepted your order`
+                  ? `${realCourierName || 'A Knight Courier'} accepted your order and will head to ${activeOrder.pickup}`
                   : 'Finding an active student courier nearby'}
               </span>
             </div>

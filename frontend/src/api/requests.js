@@ -6,13 +6,13 @@ export { formatOrderId };
 
 const STATUS_STAGE_MAP = {
   finding: 0,
-  accepted: 1,
-  picked: 1,
-  in_progress: 2,
-  on_way: 2,
-  arriving: 2,
-  delivered: 3,
-  completed: 3,
+  accepted: 2,
+  picked: 3,
+  in_progress: 4,
+  on_way: 4,
+  arriving: 4,
+  delivered: 5,
+  completed: 5,
   cancelled: 0,
 };
 

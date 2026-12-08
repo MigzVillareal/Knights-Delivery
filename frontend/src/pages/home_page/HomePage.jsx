@@ -13,10 +13,11 @@ export default function HomePage({ state, onNavigate }) {
   const statusLabel = {
     awaiting_policy: 'Pending service policy',
     finding:   'Finding courier',
-    accepted:  'Courier accepted',
-    picked:    'Picked up',
-    on_way:    'On the way',
-    arriving:  'Arriving soon',
+    accepted:  'Heading to pickup',
+    picked:    'Order picked up',
+    in_progress: 'Picked up · heading to drop-off',
+    on_way:    'Picked up · heading to drop-off',
+    arriving:  'Picked up · heading to drop-off',
     delivered: 'Delivered',
     cancelled: 'Cancelled',
   };

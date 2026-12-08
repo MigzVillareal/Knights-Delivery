@@ -49,6 +49,10 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
   const activeOrder = activeCourierOrderId
     ? availableOrders.find(o => o?.id === activeCourierOrderId)
     : null;
+  const courierStage = {
+    accepted: { label: 'Courier heading to pick up the order', detail: `Pickup location: ${activeOrder?.pickup || 'Not specified'}` },
+    in_progress: { label: 'Order picked up · heading to drop-off', detail: `Drop-off location: ${activeOrder?.dropoff || 'Not specified'}` },
+  }[activeOrder?.status] || null;
 
   const myOrderIds = new Set((state.orders || []).map(o => o?.id));
   const openOrders = (availableOrders || []).filter(o => {
@@ -276,6 +280,15 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
                 </div>
               )}
               <div>
+                {courierStage && (
+                  <div className="courier-stage-banner" aria-live="polite">
+                    <i className={`fa-solid ${activeOrder.status === 'in_progress' ? 'fa-box' : 'fa-person-running'}`} />
+                    <div>
+                      <b>{courierStage.label}</b>
+                      <small>{courierStage.detail}</small>
+                    </div>
+                  </div>
+                )}
                 {activeOrder.status === 'accepted' ? (
                   <button
                     className="btn btn-primary"
@@ -283,7 +296,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
                     onClick={() => onAdvance && onAdvance(activeOrder.id, 'start')}
                     style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
                   >
-                    <i className="fa-solid fa-person-running" /> Start delivery
+                    <i className="fa-solid fa-box" /> Mark picked up &amp; start delivery
                   </button>
                 ) : (
                 <button

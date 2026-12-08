@@ -21,22 +21,24 @@ export function formatOrderId(id) {
 }
 
 export const STAGES = [
-  { label: 'Request posted',   sub: 'We received your request' },
-  { label: 'Courier accepted', sub: 'A Knight Courier will pick up your order' },
-  { label: 'Arriving soon',    sub: 'Courier is heading to {dropoff}' },
-  { label: 'Delivered',        sub: 'Enjoy! Please rate your courier' },
+  { label: 'Request posted',              sub: 'We received your request' },
+  { label: 'Courier accepted',            sub: '{courier} accepted your request' },
+  { label: 'Courier heading to pickup',   sub: '{courier} is heading to {pickup}' },
+  { label: 'Order picked up',              sub: '{courier} picked up your order' },
+  { label: 'Courier heading to drop-off', sub: '{courier} is heading to {dropoff}' },
+  { label: 'Delivered',                    sub: 'Enjoy! Please rate your courier' },
 ];
 
 export const STATUS_UI = {
-  finding:     { label: 'Finding a courier…', cls: 'st-finding',   icon: 'fa-circle-dot' },
-  accepted:    { label: 'Courier accepted',   cls: 'st-accepted',  icon: 'fa-person-running' },
-  picked:      { label: 'Picking up order',   cls: 'st-onway',     icon: 'fa-box' },
-  in_progress: { label: 'On the way',         cls: 'st-onway',     icon: 'fa-person-running' },
-  on_way:      { label: 'On the way',         cls: 'st-onway',     icon: 'fa-person-running' },
-  arriving:    { label: 'Arriving soon',      cls: 'st-onway',     icon: 'fa-person-running' },
-  delivered:   { label: 'Delivered',          cls: 'st-delivered', icon: 'fa-circle-check' },
-  completed:   { label: 'Delivered',          cls: 'st-delivered', icon: 'fa-circle-check' },
-  cancelled:   { label: 'Cancelled',          cls: 'st-cancelled', icon: 'fa-circle-xmark' },
+  finding:     { label: 'Finding a courier…',                cls: 'st-finding',   icon: 'fa-circle-dot' },
+  accepted:    { label: 'Courier heading to pickup',         cls: 'st-accepted',  icon: 'fa-person-running' },
+  picked:      { label: 'Order picked up',                   cls: 'st-onway',     icon: 'fa-box' },
+  in_progress: { label: 'Order picked up · heading to drop-off', cls: 'st-onway',     icon: 'fa-person-running' },
+  on_way:      { label: 'Order picked up · heading to drop-off', cls: 'st-onway',     icon: 'fa-person-running' },
+  arriving:    { label: 'Order picked up · heading to drop-off', cls: 'st-onway',     icon: 'fa-person-running' },
+  delivered:   { label: 'Delivered',                          cls: 'st-delivered', icon: 'fa-circle-check' },
+  completed:   { label: 'Delivered',                          cls: 'st-delivered', icon: 'fa-circle-check' },
+  cancelled:   { label: 'Cancelled',                          cls: 'st-cancelled', icon: 'fa-circle-xmark' },
 };
 
 export const COURIER = {

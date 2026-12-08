@@ -62,7 +62,7 @@ export async function acceptRequest(requestId) {
 }
 
 /**
- * Advance delivery stage: 'start' (heading to dropoff) or 'mark_delivered'
+ * Advance a delivery through pickup, drop-off, and completion.
  */
 export async function updateLifecycle(requestId, action) {
   if (!['start', 'mark_delivered'].includes(action)) {

@@ -617,7 +617,7 @@ export default function App() {
       const resolved = {
         ...updated,
         status: isDelivered ? 'delivered' : updated?.status,
-        stage: isDelivered ? 3 : (updated?.stage ?? (action === 'start' ? 2 : 1)),
+        stage: isDelivered ? 5 : (updated?.stage ?? (action === 'start' ? 4 : 0)),
         student: resolvedStudent,
         phone: resolvedPhone,
         items: resolvedItems,
@@ -627,7 +627,7 @@ export default function App() {
       if (isDelivered) {
         cacheOrderDetails(orderId, {
           status: 'delivered',
-          stage: 3,
+          stage: 5,
         });
       }
 

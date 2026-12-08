@@ -1545,6 +1545,38 @@ body.dark .step.done .dot {
   flex: none;
 }
 
+.courier-stage-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: var(--navy-tint);
+  color: var(--ink);
+}
+
+.courier-stage-banner > i {
+  margin-top: 2px;
+  color: var(--navy-soft);
+}
+
+.courier-stage-banner b,
+.courier-stage-banner small {
+  display: block;
+}
+
+.courier-stage-banner b {
+  font-size: 13px;
+}
+
+.courier-stage-banner small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 /* ---------- PIN CARD ---------- */
 .pin-card {
   border-radius: 26px;

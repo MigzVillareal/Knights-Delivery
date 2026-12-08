@@ -2,7 +2,7 @@
 
 export default function BottomNav({ page, role, state, onNavigate }) {
   const { orders = [], availableOrders = [] } = state;
-  const ongoingCount = orders.filter(o => ['finding', 'accepted', 'picked', 'on_way', 'arriving'].includes(o.status)).length;
+  const ongoingCount = orders.filter(o => ['finding', 'accepted', 'picked', 'in_progress', 'on_way', 'arriving'].includes(o.status)).length;
   const openCourierCount = availableOrders.filter(o => o.status === 'finding').length;
 
   if (role === 'student') {
