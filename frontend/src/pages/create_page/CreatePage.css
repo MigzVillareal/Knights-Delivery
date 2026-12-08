@@ -173,13 +173,23 @@
 
 #page-create .create-category-options {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 8px;
 }
 
 #page-create .create-category-options .cat {
-  min-height: 104px;
+  min-height: 92px;
+  justify-content: center;
+  padding: 16px 10px;
   border-style: solid;
   font: inherit;
+}
+
+#page-create .input.is-locked {
+  background: var(--bg-soft);
+  color: var(--ink);
+  opacity: 0.9;
+  cursor: not-allowed;
 }
 
 #page-create .create-category-options .cat-icons {

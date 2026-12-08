@@ -143,7 +143,6 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
           }
         } else if (foodBranch === 'custom') {
           if (!pickup.trim()) nextErrors.pickup = 'Please enter the branch name.';
-          if (!items.trim()) nextErrors.items = 'Tell us what to order.';
         }
       } else if (!items.trim()) {
         nextErrors.items = 'Tell us what to get or do.';
@@ -152,6 +151,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
 
     if (stepToValidate === 2) {
       if (!pickup.trim()) nextErrors.pickup = 'Where should the courier pick this up?';
+      if (isCustomFood && !items.trim()) nextErrors.items = 'Tell us what to order.';
       if (!drop.trim()) nextErrors.drop = 'Where should we deliver it?';
     }
 
@@ -394,44 +394,23 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                   )}
 
                   {isCustomFood && (
-                    <>
-                      <div className="field">
-                        <label htmlFor="cs-custom-branch">Branch name <span className="req">*</span></label>
-                        <div className="inputwrap">
-                          <span className="lead"><i className="fa-solid fa-store" /></span>
-                          <input
-                            className={`input has-lead${errors.pickup ? ' invalid' : ''}`}
-                            id="cs-custom-branch"
-                            placeholder="e.g. Bam-Bam's Canteen, Funhan Mart"
-                            value={pickup}
-                            onChange={event => {
-                              setPickup(event.target.value);
-                              setErrors(current => ({ ...current, pickup: '' }));
-                            }}
-                          />
-                        </div>
-                        {errors.pickup && <div className="hint show" role="alert">{errors.pickup}</div>}
-                      </div>
-
-                      <div className="field">
-                        <label htmlFor="cs-items">Your order <span className="req">*</span></label>
-                        <textarea
-                          className={`input${errors.items ? ' invalid' : ''}`}
-                          id="cs-items"
-                          rows={4}
-                          placeholder="e.g. 2 pcs. lechon manok, 1 rice"
-                          value={items}
-                          aria-invalid={Boolean(errors.items)}
-                          aria-describedby={errors.items ? 'cs-items-error' : undefined}
+                    <div className="field">
+                      <label htmlFor="cs-custom-branch">Branch name <span className="req">*</span></label>
+                      <div className="inputwrap">
+                        <span className="lead"><i className="fa-solid fa-store" /></span>
+                        <input
+                          className={`input has-lead${errors.pickup ? ' invalid' : ''}`}
+                          id="cs-custom-branch"
+                          placeholder="e.g. Bam-Bam's Canteen, Funhan Mart"
+                          value={pickup}
                           onChange={event => {
-                            setItems(event.target.value);
-                            setErrors(current => ({ ...current, items: '' }));
+                            setPickup(event.target.value);
+                            setErrors(current => ({ ...current, pickup: '' }));
                           }}
                         />
-                        {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
-                        <p className="create-field-note">Include quantities or any details that will help your courier.</p>
                       </div>
-                    </>
+                      {errors.pickup && <div className="hint show" role="alert">{errors.pickup}</div>}
+                    </div>
                   )}
                 </>
               ) : (
@@ -460,33 +439,43 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
           {step === 2 && (
             <div className="create-step-content">
               <div className="field">
-                <label htmlFor="cs-pickup">Pickup location <span className="req">*</span></label>
+                <label htmlFor="cs-pickup">
+                  Pickup location <span className="req">*</span>
+                  {isDailyJoe && <span className="create-optional"> (locked to selected branch)</span>}
+                </label>
                 <div className="inputwrap">
-                  <span className="lead"><i className="fa-solid fa-store" /></span>
+                  <span className="lead"><i className={`fa-solid ${isDailyJoe ? 'fa-lock' : 'fa-store'}`} /></span>
                   <input
-                    className={`input has-lead${errors.pickup ? ' invalid' : ''}`}
+                    className={`input has-lead${errors.pickup ? ' invalid' : ''}${isDailyJoe ? ' is-locked' : ''}`}
                     id="cs-pickup"
                     placeholder="Search stores by name"
                     value={pickup}
+                    readOnly={isDailyJoe}
+                    disabled={isDailyJoe}
                     aria-invalid={Boolean(errors.pickup)}
                     aria-describedby={errors.pickup ? 'cs-pickup-error' : undefined}
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={pickupFocused && pickupMatches.length > 0}
-                    aria-controls="cs-pickup-options"
-                    aria-activedescendant={pickupMatches[activePickupIndex] ? `cs-pickup-option-${activePickupIndex}` : undefined}
-                    onFocus={() => setPickupFocused(true)}
+                    role={isDailyJoe ? undefined : 'combobox'}
+                    aria-autocomplete={isDailyJoe ? undefined : 'list'}
+                    aria-expanded={isDailyJoe ? undefined : (pickupFocused && pickupMatches.length > 0)}
+                    aria-controls={isDailyJoe ? undefined : 'cs-pickup-options'}
+                    aria-activedescendant={isDailyJoe ? undefined : (pickupMatches[activePickupIndex] ? `cs-pickup-option-${activePickupIndex}` : undefined)}
+                    onFocus={() => {
+                      if (!isDailyJoe) setPickupFocused(true);
+                    }}
                     onBlur={() => {
                       setPickupFocused(false);
                       setActivePickupIndex(-1);
                     }}
-                    onKeyDown={handlePickupKeyDown}
+                    onKeyDown={event => {
+                      if (!isDailyJoe) handlePickupKeyDown(event);
+                    }}
                     onChange={event => {
+                      if (isDailyJoe) return;
                       updateLocation(setPickup, 'pickup')(event.target.value);
                       setActivePickupIndex(0);
                     }}
                   />
-                  {pickupFocused && pickupMatches.length > 0 && (
+                  {!isDailyJoe && pickupFocused && pickupMatches.length > 0 && (
                     <ul className="create-autocomplete-options" id="cs-pickup-options" role="listbox" aria-label="Matching stores">
                       {pickupMatches.map((location, index) => (
                         <li
@@ -518,6 +507,27 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                   onChange={event => setPickupInstructions(event.target.value)}
                 />
               </div>
+
+              {isCustomFood && (
+                <div className="field">
+                  <label htmlFor="cs-items">Your order <span className="req">*</span></label>
+                  <textarea
+                    className={`input${errors.items ? ' invalid' : ''}`}
+                    id="cs-items"
+                    rows={3}
+                    placeholder="e.g. 2 pcs. lechon manok, 1 rice"
+                    value={items}
+                    aria-invalid={Boolean(errors.items)}
+                    aria-describedby={errors.items ? 'cs-items-error' : undefined}
+                    onChange={event => {
+                      setItems(event.target.value);
+                      setErrors(current => ({ ...current, items: '' }));
+                    }}
+                  />
+                  {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
+                  <p className="create-field-note">Include quantities or any details that will help your courier.</p>
+                </div>
+              )}
 
               <div className="field create-drop-field">
                 <label htmlFor="cs-drop">Drop-off location <span className="req">*</span></label>

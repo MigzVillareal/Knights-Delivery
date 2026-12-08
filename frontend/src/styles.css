@@ -470,6 +470,8 @@ textarea.input {
   border-radius: 999px;
   padding: 4px 11px;
   letter-spacing: .3px;
+  white-space: nowrap;
+  flex: none;
 }
 
 .bg-navy {
@@ -3077,8 +3079,8 @@ body.dark .catcard .cic {
 
 #page-create .catrow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   width: 100%;
   max-width: 100%;
   margin-top: 0;
@@ -5077,7 +5079,7 @@ body.dark .navitem.active .navico {
 
   /* Grid adaptations */
   .catgrid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .cols,
@@ -5180,7 +5182,7 @@ body.dark .navitem.active .navico {
   }
 
   .catgrid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
     gap: 10px;
   }
 
