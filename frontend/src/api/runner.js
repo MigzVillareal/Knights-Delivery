@@ -62,16 +62,34 @@ export async function acceptRequest(requestId) {
 }
 
 /**
- * Advance a delivery through pickup, drop-off, and completion.
+ * Advance a delivery to the handoff stage. Completion requires PIN verification.
  */
 export async function updateLifecycle(requestId, action) {
-  if (!['start', 'mark_delivered'].includes(action)) {
-    throw new Error(`Invalid lifecycle action "${action}". Must be "start" or "mark_delivered".`);
+  if (action !== 'start') {
+    throw new Error(`Invalid lifecycle action "${action}". Delivery completion requires PIN verification.`);
   }
 
   const response = await apiRequest(`/requests/${requestId}/lifecycle`, {
     method: 'POST',
     body: { action },
+  });
+  return normalizeRequest(response?.data || response);
+}
+
+/**
+ * Submit the customer's delivery PIN for server-side verification.
+ */
+export async function verifyDeliveryPin(requestId, pin) {
+  if (typeof pin !== 'string' || !/^[0-9]{4}$/.test(pin)) {
+    const error = new Error('Enter the 4-digit delivery PIN.');
+    error.status = 422;
+    error.code = 'DELIVERY_PIN_FORMAT_INVALID';
+    throw error;
+  }
+
+  const response = await apiRequest(`/requests/${requestId}/verify-pin`, {
+    method: 'POST',
+    body: { pin },
   });
   return normalizeRequest(response?.data || response);
 }

@@ -13,9 +13,11 @@ insert into public.profiles (id) values
   ('10000000-0000-4000-8000-000000000012'),
   ('10000000-0000-4000-8000-000000000013');
 insert into public.requests (id, customer_id, category, item_details, pickup_address, pickup_instructions,
-  dropoff_address, handoff_note, status)
+  dropoff_address, handoff_note, fee_snapshot, status)
 values ('20000000-0000-4000-8000-000000000011', '10000000-0000-4000-8000-000000000013', 'food',
-  'private food details', 'private pickup', 'private instructions', 'private drop-off', 'private note', 'open');
+  'private food details', 'private pickup', 'private instructions', 'private drop-off', 'private note',
+  '{"amountMinor":2500,"currency":"PHP","courierShareMinor":2100,"courierSharePercent":84,"platformShareMinor":400,"platformSharePercent":16,"policyVersion":"pilot-fee-v1"}'::jsonb,
+  'open');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
@@ -26,11 +28,11 @@ select is((select to_jsonb(q) ? 'pickup_address' from public.list_runner_open_re
 select is((select count(*)::int from public.accept_delivery_request('20000000-0000-4000-8000-000000000011')), 1, 'authenticated runner accepts open request');
 select is((select status from public.requests where id = '20000000-0000-4000-8000-000000000011'), 'accepted', 'acceptance updates request state');
 select throws_ok($$select * from public.accept_delivery_request('20000000-0000-4000-8000-000000000011')$$,
-  'P0001', 'Request is not available', 'competing acceptance cannot claim the accepted request');
+  'P0001', 'Request is not available with an approved fee quote', 'competing acceptance cannot claim the accepted request');
 select is((select count(*)::int from public.request_events where request_id = '20000000-0000-4000-8000-000000000011'), 1, 'acceptance appends one history event');
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000012","role":"authenticated"}', true);
 select throws_ok($$select * from public.accept_delivery_request('20000000-0000-4000-8000-000000000011')$$,
-  'P0001', 'Request is not available', 'a competing authenticated runner cannot take an accepted request');
+  'P0001', 'Request is not available with an approved fee quote', 'a competing authenticated runner cannot take an accepted request');
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
 select is((select status from public.advance_delivery_request('20000000-0000-4000-8000-000000000011', 'start')), 'in_progress', 'assigned runner can start delivery');
 select throws_ok($$select * from public.advance_delivery_request('20000000-0000-4000-8000-000000000011', 'start')$$,

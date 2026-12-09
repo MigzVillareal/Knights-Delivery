@@ -1,5 +1,15 @@
 const PROFILE_COLUMNS = 'id,display_name,phone,created_at,updated_at';
-const REQUEST_COLUMNS = 'id,customer_id,assigned_runner_id,category,item_details,pickup_address,pickup_instructions,dropoff_address,dropoff_instructions,handoff_note,customer_estimate_minor,customer_estimate_currency,fee_snapshot,status,created_at,updated_at';
+const REQUEST_COLUMNS = 'id,customer_id,assigned_runner_id,category,item_details,pickup_address,pickup_instructions,dropoff_address,dropoff_instructions,handoff_note,customer_estimate_minor,customer_estimate_currency,fee_snapshot,status,delivery_pin_verified_at,created_at,updated_at';
+
+const DELIVERY_PIN_ERRORS = {
+  DELIVERY_PIN_REQUIRED: [409, 'DELIVERY_PIN_REQUIRED'],
+  DELIVERY_PIN_INCORRECT: [422, 'DELIVERY_PIN_INCORRECT'],
+  DELIVERY_PIN_LOCKED: [429, 'DELIVERY_PIN_LOCKED'],
+  DELIVERY_PIN_EXPIRED: [409, 'DELIVERY_PIN_EXPIRED'],
+  DELIVERY_PIN_NOT_AVAILABLE: [409, 'DELIVERY_PIN_NOT_AVAILABLE'],
+  DELIVERY_PIN_STATE_INVALID: [409, 'DELIVERY_PIN_STATE_INVALID'],
+  DELIVERY_ALREADY_COMPLETED: [409, 'DELIVERY_ALREADY_COMPLETED']
+};
 
 export class SupabaseApiError extends Error {
   constructor(message, { status = 503, code = 'SUPABASE_UNAVAILABLE' } = {}) {
@@ -85,6 +95,10 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
             status: 409,
             code: 'COD_NOT_AVAILABLE'
           });
+        }
+        if (DELIVERY_PIN_ERRORS[data.message]) {
+          const [status, code] = DELIVERY_PIN_ERRORS[data.message];
+          throw new SupabaseApiError('Delivery PIN verification could not be completed.', { status, code });
         }
         const isTransition = data.message === 'Action is not allowed from the current state';
         throw new SupabaseApiError('Request state does not allow this action.', {
@@ -293,6 +307,37 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
       const rows = await request('/rest/v1/rpc/accept_delivery_request', { token, method: 'POST', body: { p_request_id: requestId } });
       if (!Array.isArray(rows) || !rows[0]) throw new SupabaseApiError('Supabase returned an invalid acceptance response.');
       return rows[0];
+    },
+
+    async getOwnDeliveryPin(token, requestId) {
+      const pin = await request('/rest/v1/rpc/get_own_delivery_pin', {
+        token, method: 'POST', body: { p_request_id: requestId }
+      });
+      if (typeof pin !== 'string' || !/^[0-9]{4}$/.test(pin)) {
+        throw new SupabaseApiError('Supabase returned an invalid delivery PIN response.');
+      }
+      return pin;
+    },
+
+    async verifyDeliveryPin(token, requestId, pin) {
+      const result = await request('/rest/v1/rpc/verify_delivery_pin', {
+        token, method: 'POST', body: { p_request_id: requestId, p_pin: pin }
+      });
+      if (!result || typeof result !== 'object' || Array.isArray(result)) {
+        throw new SupabaseApiError('Supabase returned an invalid delivery PIN verification response.');
+      }
+      if (result.ok === false) {
+        const mapping = DELIVERY_PIN_ERRORS[result.code];
+        if (mapping) {
+          const [status, code] = mapping;
+          throw new SupabaseApiError('Delivery PIN verification could not be completed.', { status, code });
+        }
+        throw new SupabaseApiError('Supabase returned an invalid delivery PIN verification response.');
+      }
+      if (result.ok !== true || !result.request || typeof result.request !== 'object' || Array.isArray(result.request)) {
+        throw new SupabaseApiError('Supabase returned an invalid delivery PIN verification response.');
+      }
+      return result.request;
     },
 
     async advanceRequest(token, requestId, action) {

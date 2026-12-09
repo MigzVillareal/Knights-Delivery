@@ -20,6 +20,7 @@ import {
   fetchAssignedQueue,
   acceptRequest,
   updateLifecycle,
+  verifyDeliveryPin,
 } from './api/runner.js';
 
 // Modular Page Components
@@ -456,6 +457,31 @@ export default function App() {
     }
   }, []);
 
+  const refreshAcceptedOrder = useCallback(async (orderId) => {
+    try {
+      const assignedQueue = await fetchAssignedQueue();
+      const assigned = (Array.isArray(assignedQueue) ? assignedQueue : []).find(o => o?.id === orderId);
+      if (!assigned) return;
+      setState(s => ({
+        ...s,
+        availableOrders: (s.availableOrders || []).map(o => o?.id === orderId ? {
+          ...o,
+          ...assigned,
+          pickup: assigned.pickup || o.pickup,
+          dropoff: assigned.dropoff || o.dropoff,
+          items: assigned.items || o.items,
+          title: assigned.title || o.title,
+          student: assigned.student || o.student,
+          phone: assigned.phone || o.phone,
+          customerName: assigned.customerName || o.customerName,
+          customerPhone: assigned.customerPhone || o.customerPhone,
+        } : o),
+      }));
+    } catch {
+      return;
+    }
+  }, []);
+
   // ── Fetch on login & page visit ────────────────────────────────────────────
   useEffect(() => {
     if (adminMode || !state.loggedIn) return;
@@ -590,6 +616,7 @@ export default function App() {
         courierSubTab: 'active',
         availableOrders: s.availableOrders.map(o => o.id === orderId ? resolved : o),
       }));
+      refreshAcceptedOrder(orderId);
       showToast(`Order ${formatOrderId(orderId)} accepted! Head to the pickup now.`, 'fa-motorcycle');
       handleNavigate('courier', 'active');
     } catch (err) {
@@ -597,15 +624,20 @@ export default function App() {
     }
   }
 
-  // ── Courier: Advance Delivery Stage ───────────────────────────────────────
+  // ── Courier: Start Delivery ───────────────────────────────────────────────
   async function handleAdvanceDelivery(orderId, action) {
+    if (action !== 'start') return;
     try {
       const updated = await updateLifecycle(orderId, action);
       const cached = getCachedOrder(orderId);
-      const resolvedStudent = (updated?.student && updated.student !== 'Student')
-        ? updated.student
-        : (cached?.customerName || 'Student');
-      const resolvedPhone = updated?.phone || cached?.customerPhone || '';
+      const previous = (state.availableOrders || []).find(o => o?.id === orderId);
+      const updatedName = updated?.customerName
+        || (updated?.student && updated.student !== 'Student' ? updated.student : null);
+      const previousName = previous?.customerName
+        || (previous?.student && previous.student !== 'Student' ? previous.student : null);
+      const resolvedStudent = updatedName || previousName || cached?.customerName || 'Student';
+      const resolvedPhone = updated?.customerPhone || updated?.phone
+        || previous?.customerPhone || previous?.phone || cached?.customerPhone || '';
       const resolvedItems = (updated?.items && !updated.items.startsWith('Request in '))
         ? updated.items
         : (cached?.items || updated?.items);
@@ -613,46 +645,78 @@ export default function App() {
         ? updated.title
         : (cached?.title || resolvedItems);
 
-      const isDelivered = action === 'mark_delivered';
       const resolved = {
         ...updated,
-        status: isDelivered ? 'delivered' : updated?.status,
-        stage: isDelivered ? 5 : (updated?.stage ?? (action === 'start' ? 4 : 0)),
+        status: updated?.status || 'in_progress',
+        stage: updated?.stage ?? 4,
         student: resolvedStudent,
+        customerName: updatedName || previousName || null,
+        customerPhone: resolvedPhone,
         phone: resolvedPhone,
         items: resolvedItems,
         title: resolvedTitle,
       };
 
-      if (isDelivered) {
-        cacheOrderDetails(orderId, {
-          status: 'delivered',
-          stage: 5,
-        });
-      }
-
-      setState(s => {
-        const earned = (Number(resolved?.fee) || 20) + (Number(resolved?.tip) || 0);
-        return {
-          ...s,
-          orders: (s.orders || []).map(o => o.id === orderId ? resolved : o),
-          availableOrders: (s.availableOrders || []).map(o => o.id === orderId ? resolved : o),
-          courierTrips: isDelivered ? (s.courierTrips || 0) + 1 : s.courierTrips,
-          courierEarnings: isDelivered ? (s.courierEarnings || 0) + earned : s.courierEarnings,
-          courierTripsLog: isDelivered ? [resolved, ...(s.courierTripsLog || [])] : (s.courierTripsLog || []),
-          activeCourierOrderId: isDelivered ? null : s.activeCourierOrderId,
-          courierSubTab: isDelivered ? 'earnings' : s.courierSubTab,
-        };
-      });
-      if (action === 'mark_delivered') {
-        showToast('Delivery completed! Great work 🎉', 'fa-circle-check');
-        handleNavigate('courier', 'earnings');
-      } else {
-        showToast('Status updated!', 'fa-person-running');
-      }
+      setState(s => ({
+        ...s,
+        orders: (s.orders || []).map(o => o.id === orderId ? resolved : o),
+        availableOrders: (s.availableOrders || []).map(o => o.id === orderId ? resolved : o),
+      }));
+      showToast('Status updated!', 'fa-person-running');
     } catch (err) {
       showToast(err.message || 'Could not update delivery stage.', 'fa-triangle-exclamation');
     }
+  }
+
+  // ── Courier: Verify Delivery PIN and complete delivery ────────────────────
+  async function handleVerifyDeliveryPin(orderId, pin) {
+    const updated = await verifyDeliveryPin(orderId, pin);
+    const cached = getCachedOrder(orderId);
+    const previous = (state.availableOrders || []).find(o => o?.id === orderId);
+    const updatedName = updated?.customerName
+      || (updated?.student && updated.student !== 'Student' ? updated.student : null);
+    const previousName = previous?.customerName
+      || (previous?.student && previous.student !== 'Student' ? previous.student : null);
+    const resolvedStudent = updatedName || previousName || cached?.customerName || 'Student';
+    const resolvedPhone = updated?.customerPhone || updated?.phone
+      || previous?.customerPhone || previous?.phone || cached?.customerPhone || '';
+    const resolvedItems = (updated?.items && !updated.items.startsWith('Request in '))
+      ? updated.items
+      : (cached?.items || updated?.items);
+    const resolvedTitle = (updated?.title && !updated.title.startsWith('Request in '))
+      ? updated.title
+      : (cached?.title || resolvedItems);
+    const resolved = {
+      ...updated,
+      status: 'delivered',
+      stage: 5,
+      student: resolvedStudent,
+      customerName: updatedName || previousName || null,
+      customerPhone: resolvedPhone,
+      phone: resolvedPhone,
+      items: resolvedItems,
+      title: resolvedTitle,
+    };
+
+    cacheOrderDetails(orderId, { status: 'delivered', stage: 5 });
+
+    setState(s => {
+      const earned = (Number(resolved?.fee) || 20) + (Number(resolved?.tip) || 0);
+      return {
+        ...s,
+        orders: (s.orders || []).map(o => o.id === orderId ? resolved : o),
+        availableOrders: (s.availableOrders || []).map(o => o.id === orderId ? resolved : o),
+        courierTrips: (s.courierTrips || 0) + 1,
+        courierEarnings: (s.courierEarnings || 0) + earned,
+        courierTripsLog: [resolved, ...(s.courierTripsLog || [])],
+        activeCourierOrderId: null,
+        courierSubTab: 'earnings',
+      };
+    });
+
+    showToast('Delivery successfully verified!', 'fa-shield-halved');
+    handleNavigate('courier', 'earnings');
+    return resolved;
   }
 
   // ── Courier: Generic patch (toggle online, etc.) ───────────────────────────
@@ -805,6 +869,7 @@ export default function App() {
                   onUpdate={handleUpdateCourier}
                   onAccept={handleAcceptOrder}
                   onAdvance={handleAdvanceDelivery}
+                  onVerifyPin={handleVerifyDeliveryPin}
                   onNavigate={handleNavigate}
                   onRefreshQueue={loadCourierQueue}
                 />

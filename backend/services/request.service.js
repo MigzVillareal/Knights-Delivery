@@ -32,11 +32,14 @@ const toRequest = (row) => ({
     instructions: row.dropoff_instructions
   },
   handoffNote: row.handoff_note,
+  customerName: row.customer_name ?? null,
+  customerPhone: row.customer_phone ?? null,
   customerEstimate: toCustomerEstimate(row),
   quote: toQuote(row.fee_snapshot),
   posting: row.status === 'awaiting_policy' || (row.status === 'open' && !row.fee_snapshot)
     ? { enabled: false, reason: 'POLICY_NOT_CONFIGURED' }
     : { enabled: true, reason: null },
+  deliveryPinVerifiedAt: row.delivery_pin_verified_at ?? null,
   createdAt: row.created_at,
   updatedAt: row.updated_at
 });
@@ -78,6 +81,19 @@ export const acceptRunnerRequest = async (supabaseApi, userId, token, requestId)
   const row = await supabaseApi.acceptRequest(token, requestId);
   if (row.assigned_runner_id !== userId || row.id !== requestId || row.status !== 'accepted') {
     throw makeError(503, 'SUPABASE_RESPONSE_INVALID', 'Unexpected acceptance response.');
+  }
+  return toRequest(row);
+};
+
+export const getCustomerDeliveryPin = async (supabaseApi, token, requestId) => {
+  const pin = await supabaseApi.getOwnDeliveryPin(token, requestId);
+  return { pin };
+};
+
+export const verifyRunnerDeliveryPin = async (supabaseApi, userId, token, requestId, pin) => {
+  const row = await supabaseApi.verifyDeliveryPin(token, requestId, pin);
+  if (row.id !== requestId || row.assigned_runner_id !== userId || row.status !== 'delivered') {
+    throw makeError(503, 'SUPABASE_RESPONSE_INVALID', 'Unexpected delivery PIN verification response.');
   }
   return toRequest(row);
 };

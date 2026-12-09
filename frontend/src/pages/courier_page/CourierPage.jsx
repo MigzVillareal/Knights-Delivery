@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { CATS, formatOrderId } from '../../data.js';
+import ConfirmHandoffModal from '../../components/ConfirmHandoffModal.jsx';
 
 function getOrderDescription(order) {
   if (!order) return 'Delivery Order';
@@ -10,9 +12,10 @@ function getOrderDescription(order) {
   return `${cat} Delivery Order`;
 }
 
-export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNavigate, onRefreshQueue }) {
+export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVerifyPin, onNavigate, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
   const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [], activeCourierOrderId } = state;
+  const [handoffOpen, setHandoffOpen] = useState(false);
 
   const courierUser = state.user || {};
   const courierName = courierUser.fullName || courierUser.first || 'Knight Courier';
@@ -49,6 +52,11 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
   const activeOrder = activeCourierOrderId
     ? availableOrders.find(o => o?.id === activeCourierOrderId)
     : null;
+
+  useEffect(() => {
+    setHandoffOpen(false);
+  }, [activeOrder?.id]);
+
   const courierStage = {
     accepted: { label: 'Courier heading to pick up the order', detail: `Pickup location: ${activeOrder?.pickup || 'Not specified'}` },
     in_progress: { label: 'Order picked up · heading to drop-off', detail: `Drop-off location: ${activeOrder?.dropoff || 'Not specified'}` },
@@ -302,14 +310,23 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onNa
                 <button
                   className="btn btn-primary"
                   type="button"
-                  onClick={() => onAdvance && onAdvance(activeOrder.id, 'mark_delivered')}
+                  onClick={() => setHandoffOpen(true)}
+                  disabled={!onVerifyPin}
                   style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
                 >
-                  <i className="fa-solid fa-circle-check" /> Delivered
+                  <i className="fa-solid fa-shield-halved" /> Confirm handoff
                 </button>
                 )}
               </div>
             </div>
+          )}
+
+          {handoffOpen && activeOrder && onVerifyPin && (
+            <ConfirmHandoffModal
+              order={activeOrder}
+              onClose={() => setHandoffOpen(false)}
+              onVerify={onVerifyPin}
+            />
           )}
         </div>
       )}

@@ -19,11 +19,12 @@ Create a production build with `npm run build`.
 
 The student live-tracking timeline is defined in `src/data.js` (`STAGES`) and rendered by `src/pages/tracking_page/TrackingPage.jsx`. Courier status prompts and actions are in `src/pages/courier_page/CourierPage.jsx`. API statuses are normalized and mapped to timeline steps in `src/api/requests.js` (`STATUS_STAGE_MAP`).
 
-The current frontend uses the existing lifecycle API actions:
+The current frontend uses the existing lifecycle and Delivery PIN API actions:
 
-- Accepting an order changes it to `accepted`.
+- Accepting an order changes it to `accepted` and issues the customer’s Delivery PIN.
+- The customer tracking page shows a PIN card after assignment; tapping the eye fetches the PIN on demand, and the PIN is never stored in local storage.
 - The courier's **Mark picked up & start delivery** action calls `start`, changing the request to `in_progress`.
-- Marking it delivered calls `mark_delivered`, changing it to `delivered`.
+- The courier's **Confirm handoff** action opens a four-digit PIN sheet. Submitting the customer’s PIN calls `verify-pin`, which completes the delivery on the server and rejects incorrect, expired, or locked PINs with a readable message.
 
 Until the API exposes separate pickup milestones, the UI infers **Courier heading to pickup** from `accepted`, and **Order picked up · heading to drop-off** from `in_progress`. These labels are not independent server-recorded events, so the frontend cannot know exactly when the courier starts toward the pickup or collects the order.
 

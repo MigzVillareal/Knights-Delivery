@@ -1,6 +1,6 @@
 # Knights Delivery API: Contract and Repository Findings
 
-**Status:** Health, profile, customer request, runner queue/acceptance, lifecycle, issue, and request-history routes are implemented. Courier features require authentication but no application or eligibility review. A migration removes the old access gate while retaining old application records.
+**Status:** Health, profile, customer request, runner queue/acceptance, Delivery PIN verification, lifecycle, issue, and request-history routes are implemented. Courier features require authentication but no application or eligibility review. A migration removes the old access gate while retaining old application records. Delivery completion requires a server-verified customer PIN.
 
 ## Repository findings
 
@@ -11,7 +11,7 @@
 - `backend/config/db.js` and the Mongoose model remain in the repository as legacy files, but the server does not import or call them. Supabase/PostgreSQL schema and user-scoped REST access are implemented in source; the migration has not yet been applied to a Supabase project.
 - Backend scripts: `npm start` runs `node server.js`; `npm run dev` runs `nodemon server.js`.
 - `backend/package.json` declares Express `^4.19.2`, Mongoose `^8.3.0`, dotenv `^16.4.5`, and cors `^2.8.5`, with nodemon `^3.1.0` for development. The checked-in lockfile declares materially different ranges/versions for cors, dotenv, Express, and Mongoose (including Express 5 and Mongoose 9). Reconcile the manifest and lockfile in a later implementation phase.
-- The backend uses `routes/`, `controllers/`, `services/`, `validators/`, and `middleware/` layers. Implemented versioned routes include health, profile, customer requests, runner queue/acceptance, lifecycle, issue reporting, and event history.
+- The backend uses `routes/`, `controllers/`, `services/`, `validators/`, and `middleware/` layers. Implemented versioned routes include health, profile, customer requests, runner queue/acceptance, Delivery PIN retrieval/verification, lifecycle, issue reporting, and event history.
 - `backend/README.md` documents local setup and Supabase migration commands. The root README contains only the project heading.
 - Runtime configuration references `PORT`, `NODE_ENV`, `CORS_ORIGINS`, and `JSON_BODY_LIMIT`. Supabase routes also use `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; both must be configured together. The legacy `config/db.js` references `MONGO_URI`, but it is not used by the current server. A local `backend/.env` file exists, but its contents were not inspected; do not copy secrets into documentation.
 - `models/User.js` has username, password, and a `user`/`courier` role shape. It is not an implemented authentication flow and should not be carried forward as a password-storage design when Supabase Auth is introduced.
@@ -30,8 +30,10 @@
 | `GET` | `/api/v1/requests/{requestId}` | Reads only the caller’s request; other users’ or missing requests return the same `404`. | Supabase Auth bearer token |
 | `GET` | `/api/v1/runner/requests?limit=&cursor=` | Lists open requests for any signed-in user with a restricted projection. | Supabase Auth bearer token |
 | `GET` | `/api/v1/runner/requests/assigned?limit=&cursor=` | Lists the caller’s assigned requests with fulfillment details. | Supabase Auth bearer token |
-| `POST` | `/api/v1/requests/{requestId}/accept` | Atomically accepts an open request for one signed-in user. | Supabase Auth bearer token |
-| `POST` | `/api/v1/requests/{requestId}/lifecycle` | Advances the caller’s assigned work with `start` or `mark_delivered`. | Assigned runner bearer token |
+| `POST` | `/api/v1/requests/{requestId}/accept` | Atomically accepts an open request for one signed-in user and issues a Delivery PIN. | Supabase Auth bearer token |
+| `POST` | `/api/v1/requests/{requestId}/lifecycle` | Advances the caller’s assigned work with `start`. Completion requires PIN verification. | Assigned runner bearer token |
+| `GET` | `/api/v1/requests/{requestId}/delivery-pin` | Returns the caller’s own Delivery PIN while the request is accepted or in progress. | Request owner bearer token |
+| `POST` | `/api/v1/requests/{requestId}/verify-pin` | Verifies the rider-supplied PIN and completes the delivery. | Assigned runner bearer token |
 | `POST` | `/api/v1/requests/{requestId}/issues` | Reports an issue for a customer-owned or assigned request. | Customer or assigned runner bearer token |
 | `GET` | `/api/v1/requests/{requestId}/events` | Reads request history for the customer or assigned runner. | Customer or assigned runner bearer token |
 
@@ -277,9 +279,9 @@ Open queue item (implemented shape):
 }
 ```
 
-The queue returns only fee-snapshotted open requests. It includes the fee breakdown while exposing no precise address, customer contact data, or handoff notes. Unquoted legacy requests are held from the courier queue and cannot be accepted. Precise fulfillment fields remain unavailable until a successful assignment; the assigned-request view then returns fulfillment addresses and instructions. Pagination uses the standard `limit`/`cursor` response.
+The queue returns only fee-snapshotted open requests. It includes the fee breakdown while exposing no precise address, customer contact data, or handoff notes. Unquoted legacy requests are held from the courier queue and cannot be accepted. Precise fulfillment fields remain unavailable until a successful assignment; the assigned-request view then returns fulfillment addresses, instructions, and the customer’s name and phone number. Pagination uses the standard `limit`/`cursor` response.
 
-Acceptance has an empty JSON body. It is atomic in a Supabase function: only one authenticated user can transition an open request to accepted. Response returns the newly assigned request or `409 REQUEST_NOT_AVAILABLE` if another runner won or the request changed state. Acceptance and its `request_events` history entry commit together.
+Acceptance has an empty JSON body. It is atomic in a Supabase function: only one authenticated user can transition an open request to accepted. Response returns the newly assigned request or `409 REQUEST_NOT_AVAILABLE` if another runner won or the request changed state. Acceptance, Delivery PIN issuance, and its `request_events` history entry commit together.
 
 ### Lifecycle and issue reporting
 
@@ -291,7 +293,8 @@ Terminal/exception states: `cancelled`, `issue_reported`, `resolved`.
 
 | Method and path | Auth | Purpose |
 |---|---|---|
-| `POST /api/v1/requests/{requestId}/lifecycle` | Assigned runner | Implemented actions: `start` (`accepted` → `in_progress`) and `mark_delivered` (`in_progress` → `delivered`). |
+| `POST /api/v1/requests/{requestId}/lifecycle` | Assigned runner | Implemented action: `start` (`accepted` → `in_progress`). `mark_delivered` is rejected; use PIN verification. |
+| `POST /api/v1/requests/{requestId}/verify-pin` | Assigned runner | Verify the customer’s four-digit Delivery PIN and move `in_progress` → `delivered`. |
 | `POST /api/v1/requests/{requestId}/issues` | Customer or assigned runner | Report an issue from `accepted`, `in_progress`, or `delivered`; records an `issue_reported` history event and changes status. |
 | `GET /api/v1/requests/{requestId}/events` | Customer or assigned runner | Read request history; includes issue details visible to these participants. |
 
@@ -303,7 +306,23 @@ Proposed lifecycle body:
 }
 ```
 
-Only `start` and `mark_delivered` are enabled. Arbitrary statuses, completion confirmation, cancellation, and resolution are rejected or unavailable because their rules are unresolved. Do not accept an arbitrary client-supplied status string.
+Only `start` is enabled. Arbitrary statuses, completion confirmation, cancellation, and resolution are rejected or unavailable because their rules are unresolved. Do not accept an arbitrary client-supplied status string.
+
+### Delivery PIN verification
+
+A four-digit Delivery PIN is generated atomically when a rider accepts a request and is stored as a bcrypt hash plus an AES-256 encrypted copy. The raw PIN is only returned by `GET /api/v1/requests/{requestId}/delivery-pin` to the request owner while the request is `accepted` or `in_progress`. It is never included in request lists, courier queues, logs, or local storage, and responses use `Cache-Control: no-store`.
+
+The assigned runner completes the delivery by sending `{ "pin": "0047" }` to `POST /api/v1/requests/{requestId}/verify-pin`. Verification requires `in_progress`, rejects any other runner, expires after 24 hours, allows five failed attempts before a five-minute lockout, and deletes the PIN material after success. A successful verification sets `delivered` and `delivery_pin_verified_at`, writes a `delivery_pin_verified` event, and is the only supported completion path. Admin reassignment rotates the PIN.
+
+| Condition | HTTP status | Error code |
+|---|---|---|
+| Completion attempted through lifecycle | 409 | `DELIVERY_PIN_REQUIRED` |
+| Incorrect PIN | 422 | `DELIVERY_PIN_INCORRECT` |
+| Too many failed attempts | 429 | `DELIVERY_PIN_LOCKED` |
+| PIN expired | 409 | `DELIVERY_PIN_EXPIRED` |
+| PIN missing or request not in an allowed state | 409 | `DELIVERY_PIN_NOT_AVAILABLE` |
+| Delivery has not started | 409 | `DELIVERY_PIN_STATE_INVALID` |
+| Delivery already completed | 409 | `DELIVERY_ALREADY_COMPLETED` |
 
 Issue body:
 
@@ -328,12 +347,12 @@ Operations access is limited to user IDs provisioned in `public.operations_admin
 | `GET /api/v1/operations/requests?limit=50` | Provisioned operations user | Recent request status, customer/courier identity and phone, fee quote, and COD status. `limit` must be 1–100. |
 | `GET /api/v1/operations/cod-collections?limit=50` | Provisioned operations user | COD customer collection records and fixed fee allocation. `limit` must be 1–100. |
 | `POST /api/v1/operations/requests/{requestId}/cancel` | Provisioned operations user | Cancel a nonterminal request with a required reason. Delivered, completed, cancelled, and resolved requests are rejected. |
-| `POST /api/v1/operations/requests/{requestId}/reassign` | Provisioned operations user | Reassign an accepted or in-progress request to an existing courier profile; preserves its current status and records the reason. |
+| `POST /api/v1/operations/requests/{requestId}/reassign` | Provisioned operations user | Reassign an accepted or in-progress request to an existing courier profile; preserves its current status, rotates the Delivery PIN, and records the reason. |
 | `POST /api/v1/operations/requests/{requestId}/resolve-issue` | Provisioned operations user | Resolve an `issue_reported` request with a required resolution note. |
 
 The admin APIs are implemented in the backend, but there is no connected frontend admin dashboard yet. Operator provisioning is performed manually in the Supabase SQL editor by a trusted project operator, for example: `insert into public.operations_admins (user_id) values ('<AUTH_USER_UUID>');` after verifying the account UUID. The operator should sign in through the app to receive their own JWT; never share passwords or JWTs with a developer.
 
-Mutation rules for this initial admin workflow: cancellation accepts requests in `awaiting_policy`, `open`, `accepted`, or `in_progress`; it does not cancel delivered or issue-reported requests. Reassignment accepts only `accepted` or `in_progress`, requires a different user with a profile, and preserves the current status. Issue resolution accepts only `issue_reported` and changes it to `resolved`. All actions require a non-empty reason/resolution note and write an event atomically. These admin actions do not add customer self-cancellation or completion confirmation.
+Mutation rules for this initial admin workflow: cancellation accepts requests in `awaiting_policy`, `open`, `accepted`, or `in_progress`; it does not cancel delivered or issue-reported requests. Reassignment accepts only `accepted` or `in_progress`, requires a different user with a profile, preserves the current status, and rotates the Delivery PIN so the previous rider cannot complete the handoff. Issue resolution accepts only `issue_reported` and changes it to `resolved`. All actions require a non-empty reason/resolution note and write an event atomically. These admin actions do not add customer self-cancellation or completion confirmation.
 
 ### COD collection (Phase 7)
 
@@ -374,4 +393,4 @@ No values below are set by this API proposal. Product/operations must decide the
 
 ## Implementation boundary for B1–B5
 
-B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added courier queue, acceptance, lifecycle, issue reporting, and request event history. Any authenticated account may use courier features. Phases 6 and 7 add database-protected operations summary/request/COD views, admin cancellation/reassignment/issue resolution, and an idempotent customer-COD cash collection record for delivered requests. The ₱25 fee and named pilot area are approved; the manual COD allocation is ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery, with remittance outside the application. Applying migration `20261129150000_approve_manual_cod_settlement.sql` enables request posting after preceding migrations; apply migration `20261130100000_operations_actions.sql` to activate admin mutations. The frontend mockup is still not integrated with these backend APIs; there is no admin UI or delivery-photo proof integration.
+B1 documented the repository and proposed the API contract. B3 added the initial Supabase schema, token verification, and self-profile routes. B4 added customer request creation, list, detail, validation, and an atomic creation history event. B5 added courier queue, acceptance, lifecycle, issue reporting, and request event history. Any authenticated account may use courier features. Phases 6 and 7 add database-protected operations summary/request/COD views, admin cancellation/reassignment/issue resolution, and an idempotent customer-COD cash collection record for delivered requests. The ₱25 fee and named pilot area are approved; the manual COD allocation is ₱21 (84%) to the courier and ₱4 (16%) to Knights Delivery, with remittance outside the application. Applying migration `20261129150000_approve_manual_cod_settlement.sql` enables request posting after preceding migrations; apply migration `20261130100000_operations_actions.sql` to activate admin mutations. Apply migration `20261209000000_delivery_pin_verification.sql` to enable the Delivery PIN flow; `mark_delivered` lifecycle calls are then rejected and completion requires `verify-pin`. The frontend is connected to these APIs for the customer tracking PIN card and rider handoff modal; there is no admin UI or delivery-photo proof integration.

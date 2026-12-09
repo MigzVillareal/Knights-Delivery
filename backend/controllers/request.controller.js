@@ -1,5 +1,5 @@
-import { advanceRunnerRequest, collectOwnRequestCod, createOwnRequest, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue } from '../services/request.service.js';
-import { validateCreateRequest, validateIssueReport, validateLifecycleAction, validateRequestId, validateRequestListQuery } from '../validators/request.validator.js';
+import { advanceRunnerRequest, collectOwnRequestCod, createOwnRequest, getCustomerDeliveryPin, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue, verifyRunnerDeliveryPin } from '../services/request.service.js';
+import { validateCreateRequest, validateDeliveryPin, validateIssueReport, validateLifecycleAction, validateRequestId, validateRequestListQuery } from '../validators/request.validator.js';
 
 const validationError = (issue) => {
   const error = new Error('Request validation failed.');
@@ -90,6 +90,32 @@ export const postIssue = async (req, res, next) => {
   if (!value) return;
   try {
     const request = await reportRequestIssue(req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId, value);
+    return res.json({ data: request });
+  } catch (error) { return next(error); }
+};
+
+export const getDeliveryPin = async (req, res, next) => {
+  if (!validateRequestId(req.params.requestId)) {
+    return next(validationError({ field: 'requestId', message: 'Must be a valid request ID.' }));
+  }
+  try {
+    const deliveryPin = await getCustomerDeliveryPin(req.supabaseApi, req.auth.accessToken, req.params.requestId);
+    res.set('Cache-Control', 'no-store');
+    return res.json({ data: deliveryPin });
+  } catch (error) { return next(error); }
+};
+
+export const postVerifyDeliveryPin = async (req, res, next) => {
+  if (!validateRequestId(req.params.requestId)) {
+    return next(validationError({ field: 'requestId', message: 'Must be a valid request ID.' }));
+  }
+  const validation = validateDeliveryPin(req.body);
+  if (validation.error) return next(validationError(validation.error));
+  try {
+    const request = await verifyRunnerDeliveryPin(
+      req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId, validation.value.pin
+    );
+    res.set('Cache-Control', 'no-store');
     return res.json({ data: request });
   } catch (error) { return next(error); }
 };
