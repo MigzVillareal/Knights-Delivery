@@ -172,6 +172,22 @@ export function normalizeRequest(raw) {
   const itemTotal = Number(raw.itemTotal ?? raw.item_total ?? cached?.itemTotal ?? 0) || 0;
   const totalAmount = itemTotal > 0 ? itemTotal + (Number(fee) || 20) : (Number(fee) || 20);
 
+  const customerName = raw.customer_name
+    || raw.customerName
+    || raw.customer?.name
+    || raw.customer?.displayName
+    || raw.customer?.display_name
+    || (raw.student && raw.student !== 'Student' ? raw.student : null)
+    || cached?.customerName
+    || null;
+
+  const customerPhone = raw.customer_phone
+    || raw.customerPhone
+    || raw.customer?.phone
+    || raw.phone
+    || cached?.customerPhone
+    || '';
+
   const id = raw.id || `REQ-${Date.now()}`;
 
   return {
@@ -196,20 +212,11 @@ export function normalizeRequest(raw) {
     courierName,
     courierPhone,
     customerId,
-    student: raw.customer_name
-      || raw.customerName
-      || raw.customer?.name
-      || raw.customer?.displayName
-      || raw.customer?.display_name
-      || (raw.student && raw.student !== 'Student' ? raw.student : null)
-      || cached?.customerName
-      || 'Student',
-    phone: raw.customer_phone
-      || raw.customerPhone
-      || raw.customer?.phone
-      || raw.phone
-      || cached?.customerPhone
-      || '',
+    customerName,
+    customerPhone,
+    student: customerName || 'Student',
+    phone: customerPhone,
+    deliveryPinVerifiedAt: raw.delivery_pin_verified_at || raw.deliveryPinVerifiedAt || null,
     raw,
   };
 }
@@ -256,6 +263,21 @@ export async function fetchRequestById(requestId) {
     });
   }
   return normalized;
+}
+
+/**
+ * Fetch the delivery PIN for the caller's own accepted request.
+ * The PIN is intentionally never cached in local storage.
+ */
+export async function fetchDeliveryPin(requestId) {
+  const response = await apiRequest(`/requests/${requestId}/delivery-pin`, { method: 'GET' });
+  const pin = response?.data?.pin ?? response?.pin;
+  if (typeof pin !== 'string' || !/^[0-9]{4}$/.test(pin)) {
+    const error = new Error('Delivery PIN is not available.');
+    error.code = 'DELIVERY_PIN_NOT_AVAILABLE';
+    throw error;
+  }
+  return pin;
 }
 
 /**

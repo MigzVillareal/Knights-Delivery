@@ -85,10 +85,20 @@ export const validateLifecycleAction = (body) => {
   if (!isObject(body)) return issue('body', 'Must be a JSON object.');
   const unknown = Object.keys(body).find((key) => key !== 'action');
   if (unknown) return issue(unknown, 'Field is not allowed.');
-  if (!['start', 'mark_delivered'].includes(body.action)) {
-    return issue('action', 'Must be start or mark_delivered.');
+  if (body.action !== 'start') {
+    return issue('action', 'Must be start. Delivery completion requires PIN verification.');
   }
   return { value: { action: body.action } };
+};
+
+export const validateDeliveryPin = (body) => {
+  if (!isObject(body)) return issue('body', 'Must be a JSON object.');
+  const unknown = Object.keys(body).find((key) => key !== 'pin');
+  if (unknown) return issue(unknown, 'Field is not allowed.');
+  if (typeof body.pin !== 'string' || !/^[0-9]{4}$/.test(body.pin)) {
+    return issue('pin', 'Must be exactly four numeric digits.');
+  }
+  return { value: { pin: body.pin } };
 };
 
 export const validateIssueReport = (body) => {

@@ -5305,3 +5305,458 @@ body.dark .navitem.active .navico {
     font-size: 9.5px;
   }
 }
+/* ---------- DELIVERY PIN CARD ---------- */
+.delivery-pin-card {
+  background: var(--yellow-pale);
+  border: 1px solid rgba(219, 163, 0, .18);
+  border-radius: 24px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+body.dark .delivery-pin-card {
+  border-color: rgba(255, 211, 51, .18);
+}
+
+.dpin-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 14px;
+  letter-spacing: .2px;
+}
+
+.dpin-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dpin-shield {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--yellow);
+  color: #241E6E;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  flex: none;
+  box-shadow: 0 8px 18px rgba(219, 163, 0, .28);
+}
+
+.dpin-instruction {
+  flex: 1 1 170px;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--yellow-ink);
+  line-height: 1.5;
+}
+
+.dpin-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 150px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+.dpin-dot {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--ink);
+  opacity: .9;
+}
+
+.dpin-code.loading .dpin-dot {
+  animation: dpinPulse 1s ease-in-out infinite;
+}
+
+.dpin-code.loading .dpin-dot:nth-child(2) { animation-delay: .12s; }
+.dpin-code.loading .dpin-dot:nth-child(3) { animation-delay: .24s; }
+.dpin-code.loading .dpin-dot:nth-child(4) { animation-delay: .36s; }
+
+.dpin-digit {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+}
+
+.dpin-toggle {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--yellow-ink);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition: background .2s, opacity .2s;
+}
+
+.dpin-toggle:hover {
+  background: rgba(219, 163, 0, .12);
+}
+
+.dpin-toggle:focus-visible {
+  outline: 3px solid var(--navy-soft);
+  outline-offset: 2px;
+}
+
+.dpin-toggle:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.dpin-note {
+  margin: 13px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
+.dpin-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.dpin-error button {
+  margin-left: auto;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--navy-soft);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes dpinPulse {
+  0%, 100% { opacity: .35; }
+  50% { opacity: 1; }
+}
+
+/* ---------- CONFIRM HANDOFF SHEET ---------- */
+.handoff-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(14, 12, 36, .55);
+  backdrop-filter: blur(4px);
+}
+
+.handoff-sheet {
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 22px 24px;
+  box-shadow: var(--shadow-pop);
+  animation: handoffUp .28s cubic-bezier(.22, .9, .26, 1);
+}
+
+.handoff-grabber {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-2);
+  margin: 6px auto 14px;
+}
+
+.handoff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.handoff-head h2 {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.handoff-close {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  cursor: pointer;
+  flex: none;
+}
+
+.handoff-close:focus-visible {
+  outline: 3px solid var(--navy-soft);
+  outline-offset: 2px;
+}
+
+.handoff-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.handoff-meta > div {
+  background: var(--bg-soft);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+
+.handoff-meta small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.handoff-meta b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handoff-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--yellow-pale);
+  border: 1px solid rgba(219, 163, 0, .18);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.handoff-security i {
+  color: var(--yellow-ink);
+  font-size: 18px;
+  margin-top: 2px;
+}
+
+.handoff-security p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--yellow-ink);
+  line-height: 1.5;
+}
+
+.handoff-pin {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 340px;
+  margin: 0 auto 14px;
+}
+
+.handoff-pin-input {
+  width: 100%;
+  aspect-ratio: 1 / 1.12;
+  max-height: 66px;
+  border: 2px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 900;
+  text-align: center;
+  caret-color: var(--yellow-ink);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.handoff-pin-input:focus {
+  border-color: var(--navy-soft);
+  box-shadow: 0 0 0 4px rgba(74, 68, 168, .14);
+}
+
+.handoff-pin-input.filled {
+  border-color: var(--navy-soft);
+  background: var(--navy-tint);
+  color: var(--navy);
+}
+
+body.dark .handoff-pin-input.filled {
+  color: var(--ink);
+}
+
+.handoff-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.handoff-alert.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.handoff-alert.success {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.handoff-summary {
+  background: var(--bg-soft);
+  border-radius: 16px;
+  padding: 3px 14px;
+  margin-bottom: 16px;
+}
+
+.handoff-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1.5px dashed var(--line-2);
+}
+
+.handoff-summary > div:last-child {
+  border-bottom: none;
+}
+
+.handoff-summary span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.handoff-summary b {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.handoff-confirm {
+  border-radius: 14px;
+  padding: 14px 18px;
+  font-size: 15px;
+}
+
+.handoff-cancel {
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 12px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.handoff-cancel:hover {
+  color: var(--ink);
+}
+
+@keyframes handoffUp {
+  from { transform: translateY(40px); opacity: .6; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (min-width: 700px) {
+  .handoff-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .handoff-sheet {
+    border-radius: 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .delivery-pin-card {
+    padding: 17px 16px;
+    border-radius: 20px;
+  }
+
+  .dpin-row {
+    gap: 12px;
+  }
+
+  .dpin-shield {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    font-size: 22px;
+  }
+
+  .dpin-instruction {
+    flex-basis: 150px;
+    font-size: 12.5px;
+  }
+
+  .dpin-code {
+    min-width: 128px;
+    font-size: 27px;
+    gap: 8px;
+  }
+
+  .dpin-toggle {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .handoff-sheet {
+    padding: 8px 18px 22px;
+  }
+
+  .handoff-pin {
+    max-width: 100%;
+  }
+
+  .handoff-pin-input {
+    font-size: 24px;
+  }
+}

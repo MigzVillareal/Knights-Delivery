@@ -1,4 +1,5 @@
 import { CATS, STAGES, formatOrderId } from '../../data.js';
+import DeliveryPinCard from '../../components/DeliveryPinCard.jsx';
 
 export default function TrackingPage({ state, onSelectOrder }) {
   const orders = state.orders || [];
@@ -24,6 +25,8 @@ export default function TrackingPage({ state, onSelectOrder }) {
   const stageIdx = isDelivered ? 5 : (activeOrder.stage ?? 0);
 
   const courierAssigned = Boolean(activeOrder.runnerId || activeOrder.courierName || stageIdx > 0);
+  const showDeliveryPin = !isDelivered
+    && ['accepted', 'picked', 'in_progress', 'on_way', 'arriving'].includes(activeOrder.status);
   const realCourierName = activeOrder.courierName || activeOrder.runnerName || null;
   const displayCourierName = realCourierName || (courierAssigned ? 'A Knight Courier' : 'Finding a Courier...');
   const courierInitials = realCourierName
@@ -100,6 +103,13 @@ export default function TrackingPage({ state, onSelectOrder }) {
               <i style={{ width: isDelivered ? '100%' : `${((stageIdx + 1) / STAGES.length) * 100}%` }} />
             </div>
           </div>
+
+          {showDeliveryPin && (
+            <DeliveryPinCard
+              key={`${activeOrder.id}:${activeOrder.runnerId || activeOrder.courierName || 'unassigned'}`}
+              requestId={activeOrder.id}
+            />
+          )}
 
           <div className="panel" style={{ marginBottom: 18 }}>
             <div className="jhead">

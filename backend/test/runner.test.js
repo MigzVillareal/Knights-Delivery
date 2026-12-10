@@ -86,31 +86,38 @@ test('atomic acceptance allows one runner and rejects a competing runner', async
   });
 });
 
-test('runner lifecycle rejects invalid actions and records valid history', async () => {
+test('runner lifecycle allows start but blocks completion without PIN verification', async () => {
   const calls = [];
   const api = {
     async verifyAccessToken() { return { id: runnerOne }; },
     async advanceRequest(_token, id, action) {
       calls.push(action);
-      if (action === 'mark_delivered') return row('delivered', runnerOne);
-      throw Object.assign(new Error('Action not allowed.'), { status: 409, code: 'INVALID_TRANSITION' });
+      return row('in_progress', runnerOne);
     },
-    async listRequestEvents() { return [{ id: 'event-1', event_type: 'delivery_marked_delivered', from_status: 'in_progress', to_status: 'delivered', details: {}, created_at: '2026-10-22T08:00:00Z' }]; }
+    async listRequestEvents() { return [{ id: 'event-1', event_type: 'delivery_started', from_status: 'accepted', to_status: 'in_progress', details: {}, created_at: '2026-10-22T08:00:00Z' }]; }
   };
   const app = createApp(testConfig(), { supabaseApi: api });
   await withServer(app, async (baseUrl) => {
-    const invalid = await fetch(`${baseUrl}/api/v1/requests/${requestId}/lifecycle`, {
-      method: 'POST', headers: { authorization: 'Bearer runner-token', 'content-type': 'application/json' }, body: JSON.stringify({ action: 'cancel' })
+    const post = (body) => fetch(`${baseUrl}/api/v1/requests/${requestId}/lifecycle`, {
+      method: 'POST', headers: { authorization: 'Bearer runner-token', 'content-type': 'application/json' }, body: JSON.stringify(body)
     });
+
+    const invalid = await post({ action: 'cancel' });
     assert.equal(invalid.status, 422);
     assert.deepEqual(calls, []);
-    const valid = await fetch(`${baseUrl}/api/v1/requests/${requestId}/lifecycle`, {
-      method: 'POST', headers: { authorization: 'Bearer runner-token', 'content-type': 'application/json' }, body: JSON.stringify({ action: 'mark_delivered' })
-    });
+
+    const completion = await post({ action: 'mark_delivered' });
+    assert.equal(completion.status, 422);
+    assert.equal((await completion.json()).error.code, 'VALIDATION_ERROR');
+    assert.deepEqual(calls, []);
+
+    const valid = await post({ action: 'start' });
     assert.equal(valid.status, 200);
-    assert.equal((await valid.json()).data.status, 'delivered');
+    assert.equal((await valid.json()).data.status, 'in_progress');
+    assert.deepEqual(calls, ['start']);
+
     const history = await fetch(`${baseUrl}/api/v1/requests/${requestId}/events`, { headers: { authorization: 'Bearer runner-token' } });
-    assert.equal((await history.json()).data[0].toStatus, 'delivered');
+    assert.equal((await history.json()).data[0].toStatus, 'in_progress');
   });
 });
 
