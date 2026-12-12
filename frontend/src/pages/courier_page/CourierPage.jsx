@@ -184,21 +184,31 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
               openOrders.map(order => {
                 const cat = CATS[order.cat] || CATS.food;
                 const fee = order.fee === null || order.fee === undefined ? null : Number(order.fee);
-                const tip = Number(order.tip) || 0;
+                const itemTotal = Number(order.itemTotal) || 0;
+                const totalAmount = order.totalAmount ? Number(order.totalAmount) : (fee === null ? null : fee + itemTotal);
                 return (
                   <div key={order.id} className="order-accept-card">
                     <div className="order-card-header">
                       <div>
-                        <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.5px' }}>{order.shortId || formatOrderId(order.id)} · {order.time}</span>
-                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--ink)', marginTop: 2 }}>{getOrderDescription(order)}</h3>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.5px' }}>{order.shortId || formatOrderId(order.id)} · {order.time}</span>
+                          <span className={`badge b-${cat.cls}`}>
+                            <i className={cat.icon} />
+                            {cat.drinksIcon && <i className={cat.drinksIcon} />}
+                            {cat.name}
+                          </span>
+                        </div>
+                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--ink)', marginTop: 4 }}>{getOrderDescription(order)}</h3>
                       </div>
                       <div className="order-payout">
-                        {fee === null ? (
+                        {totalAmount === null ? (
                           <span className="earn-breakdown">Payout not configured</span>
                         ) : (
                           <>
-                            <span className="earn-val">₱{fee + tip}</span>
-                            <span className="earn-breakdown">₱{fee} + ₱{tip} tip</span>
+                            <span className="earn-val">₱{totalAmount}</span>
+                            <span className="earn-breakdown">
+                              {itemTotal > 0 ? `₱${itemTotal} order + ₱${fee} fee` : `₱${fee} delivery fee`}
+                            </span>
                           </>
                         )}
                       </div>
@@ -377,11 +387,6 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15 }}>
                           ₱{trip.fee}
                         </span>
-                        {trip.tip > 0 && (
-                          <span style={{ background: 'var(--yellow-pale)', color: 'var(--yellow-ink)', fontSize: 11, fontWeight: 800, borderRadius: 999, padding: '2px 8px' }}>
-                            +₱{trip.tip} tip
-                          </span>
-                        )}
                       </div>
                     </div>
                   );

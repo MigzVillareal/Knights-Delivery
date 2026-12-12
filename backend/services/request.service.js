@@ -57,16 +57,7 @@ const makeError = (status, code, message) => Object.assign(new Error(message), {
 
 export const listRunnerOpenRequests = async (supabaseApi, userId, token, { limit, cursor }) => {
   const rows = await supabaseApi.listRunnerOpenRequests(token, { limit, cursor });
-  return pageResult(rows, limit, (row) => ({
-    id: row.id,
-    category: row.category,
-    itemSummary: row.item_summary,
-    pickupArea: row.pickup_area,
-    dropoffArea: row.dropoff_area,
-    status: row.status,
-    quote: row.quote,
-    createdAt: row.created_at
-  }));
+  return pageResult(rows, limit, toRequest);
 };
 
 export const listRunnerAssignedRequests = async (supabaseApi, userId, token, { limit, cursor }) => {

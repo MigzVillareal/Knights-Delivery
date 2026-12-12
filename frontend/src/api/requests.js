@@ -1,8 +1,22 @@
 // Customer / Student Requests API Service
 
 import { apiRequest } from './client.js';
-import { formatOrderId } from '../data.js';
+import { DAILY_JOE_MENU, FIXED_DELIVERY_FEE, formatOrderId } from '../data.js';
 export { formatOrderId };
+
+function computeMenuSubtotal(itemsText) {
+  if (!itemsText || typeof itemsText !== 'string') return 0;
+  let total = 0;
+  for (const part of itemsText.split(',')) {
+    const trimmed = part.trim();
+    const match = trimmed.match(/^(?:(\d+)\s*x\s+)?(.+)$/i);
+    const qty = match && match[1] ? Number(match[1]) : 1;
+    const name = (match ? match[2] : trimmed).trim().toLowerCase();
+    const menuItem = DAILY_JOE_MENU.find(m => m.name.toLowerCase() === name);
+    if (menuItem) total += menuItem.price * qty;
+  }
+  return total;
+}
 
 const STATUS_STAGE_MAP = {
   finding: 0,
@@ -62,12 +76,15 @@ export function normalizeRequest(raw) {
   // The API uses `open` for posted requests; the UI calls that state `finding`.
   const status = raw.status === 'open' ? 'finding' : (raw.status || 'finding');
 
-  let rawFee = 20;
-  if (raw.fee !== undefined && raw.fee !== null) {
-    rawFee = Number(raw.fee) || 20;
+  let rawFee = FIXED_DELIVERY_FEE;
+  const quoteMinor = raw.quote?.deliveryFeeMinor ?? raw.quote?.delivery_fee_minor ?? raw.fee_snapshot?.delivery_fee_minor;
+  if (quoteMinor !== undefined && quoteMinor !== null) {
+    rawFee = Math.round(Number(quoteMinor) / 100) || FIXED_DELIVERY_FEE;
+  } else if (raw.fee !== undefined && raw.fee !== null) {
+    rawFee = Number(raw.fee) || FIXED_DELIVERY_FEE;
   }
-  const fee = 20;
-  const tip = Number(raw.tip) || 0;
+  const fee = rawFee;
+  const tip = 0;
 
   let formattedTime = 'Just now';
   const createdDate = raw.createdAt || raw.created_at;
@@ -80,9 +97,7 @@ export function normalizeRequest(raw) {
     }
   }
 
-  const cat = (raw.category || raw.cat || 'food').toLowerCase();
-  const defaultPickup = DEFAULT_PICKUPS[cat] || "Bam-Bam's Canteen";
-  const defaultDropoff = DEFAULT_DROPOFFS[cat] || 'Phelan';
+  const cat = String(raw.category || raw.cat || 'food').toLowerCase().trim();
 
   const cached = raw.id ? getCachedOrder(raw.id) : null;
 
@@ -95,8 +110,7 @@ export function normalizeRequest(raw) {
     if (rawSummary && !rawSummary.startsWith('Request in ')) {
       items = rawSummary;
     } else {
-      const catCapitalized = cat ? (cat.charAt(0).toUpperCase() + cat.slice(1)) : 'Food';
-      items = `${catCapitalized} Delivery Order`;
+      items = 'Order details pending';
     }
   }
   const title = (raw.title && !raw.title.startsWith('Request in '))
@@ -122,7 +136,7 @@ export function normalizeRequest(raw) {
     pickup = cached.pickup;
   }
   if (!pickup || pickup === 'Campus Pickup') {
-    pickup = defaultPickup;
+    pickup = 'Pickup not specified';
   }
 
   let dropoff = null;
@@ -144,7 +158,7 @@ export function normalizeRequest(raw) {
     dropoff = cached.dropoff;
   }
   if (!dropoff || dropoff.startsWith('Campus Drop')) {
-    dropoff = defaultDropoff;
+    dropoff = 'Drop-off not specified';
   }
 
   const customerId = raw.customer_id || raw.customerId || cached?.customerId || null;
@@ -169,8 +183,16 @@ export function normalizeRequest(raw) {
     || raw.runner?.phone
     || '';
 
-  const itemTotal = Number(raw.itemTotal ?? raw.item_total ?? cached?.itemTotal ?? 0) || 0;
-  const totalAmount = itemTotal > 0 ? itemTotal + (Number(fee) || 20) : (Number(fee) || 20);
+  const estimateMinor = raw.customerEstimateMinor ?? raw.customer_estimate_minor ?? raw.customerEstimate?.amountMinor;
+  const estimatePhp = estimateMinor !== undefined && estimateMinor !== null ? Math.round(Number(estimateMinor) / 100) : 0;
+  let itemTotal = Number(raw.itemTotal ?? raw.item_total ?? cached?.itemTotal ?? 0) || 0;
+  if (!itemTotal && estimatePhp > fee) {
+    itemTotal = estimatePhp - fee;
+  }
+  if (!itemTotal) {
+    itemTotal = computeMenuSubtotal(items);
+  }
+  const totalAmount = itemTotal > 0 ? itemTotal + fee : fee;
 
   const customerName = raw.customer_name
     || raw.customerName
