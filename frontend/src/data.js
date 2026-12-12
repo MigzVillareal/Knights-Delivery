@@ -49,6 +49,10 @@ export const COURIER = {
 export const PICKUP_LOCATIONS = [
   "Bam-Bam's Canteen",
   'Daily Joe',
+  "Caldi's Kitchen",
+  'Bean & Blend',
+  'Kitchen Garage',
+  "La Playa's",
   'Funhan Mart',
   'Xavier Hall',
   'Canteen (Bonoan)',

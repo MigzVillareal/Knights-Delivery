@@ -211,6 +211,17 @@
   margin-top: 8px;
 }
 
+#page-create .create-menu-category {
+  margin-top: 16px;
+}
+
+#page-create .create-menu-category h3 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
 #page-create .create-menu-card {
   display: flex;
   align-items: center;

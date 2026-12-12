@@ -1,0 +1,1655 @@
+<?xml version='1.0' encoding='utf-8'?>
+<restaurant_menus schema_version="1.0" currency="PHP">
+  <restaurant id="caldis-kitchen" name="Caldi's Kitchen">
+    <menu>
+      <category id="all-day-breakfast" name="Rice Meals" heading="All day breakfast">
+        <item id="breakfast-01">
+          <name>Pork Tapsilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-02">
+          <name>Pork Tocilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-03">
+          <name>Pork Adosilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-04">
+          <name>Pork Sisiglog</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="breakfast-05">
+          <name>Longsilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-06">
+          <name>Baconsilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-07">
+          <name>Hamsilog</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="breakfast-08">
+          <name>Lumpiasilog</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="breakfast-09">
+          <name>Spamsilog</name>
+          <price currency="PHP">115</price>
+        </item>
+        <item id="breakfast-10">
+          <name>Cornbeefsilog</name>
+          <price currency="PHP">105</price>
+        </item>
+        <item id="breakfast-11">
+          <name>Malingsilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="breakfast-12">
+          <name>Hotsilog</name>
+          <price currency="PHP">79</price>
+        </item>
+      </category>
+      <category id="all-time-faves" name="Rice Meals" heading="All time faves">
+        <item id="faves-01">
+          <name>Pork Adobo</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="faves-02">
+          <name>Porkchop</name>
+          <price currency="PHP">95</price>
+        </item>
+        <item id="faves-03">
+          <name>Lechon Kawali</name>
+          <price currency="PHP">110</price>
+        </item>
+        <item id="faves-04">
+          <name>Pork Sisig</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="faves-05">
+          <name>Pork Sinigang</name>
+          <price currency="PHP">95</price>
+        </item>
+        <item id="faves-06">
+          <name>Chicken Tinola</name>
+          <price currency="PHP">95</price>
+        </item>
+        <item id="faves-07">
+          <name>Lumpiang Shanghai</name>
+          <price currency="PHP">69</price>
+        </item>
+      </category>
+      <category id="chicks" name="Rice Meals" heading="Chicks!">
+        <item id="chicken-01">
+          <name>Orange Glazed Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-02">
+          <name>BBQ Glazed Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-03">
+          <name>Hot &amp; Spicy Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">79</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">99</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-04">
+          <name>Salted Egg Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">79</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">99</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-05">
+          <name>Buttered Garlic Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">79</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">99</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-06">
+          <name>Honey Sriracha Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">79</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">99</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-07">
+          <name>Garlic Parmesan Fried Chicken</name>
+          <variants>
+            <variant name="1-pc.">
+              <price currency="PHP">79</price>
+            </variant>
+            <variant name="2-pc.">
+              <price currency="PHP">99</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="chicken-08">
+          <name>Chicken Ala King</name>
+          <price currency="PHP">95</price>
+        </item>
+        <item id="chicken-09">
+          <name>Chicken Teriyaki</name>
+          <price currency="PHP">95</price>
+        </item>
+      </category>
+      <category id="drinks" name="Hot and Cold" heading="Drinks">
+        <item id="drink-01">
+          <name>Cucumber Lemonade</name>
+          <price currency="PHP">30</price>
+        </item>
+        <item id="drink-02">
+          <name>Iced Tea</name>
+          <price currency="PHP">30</price>
+        </item>
+        <item id="drink-03">
+          <name>Pineapple Juice (in can)</name>
+          <price currency="PHP">49</price>
+        </item>
+        <item id="drink-04">
+          <name>Iced Choco</name>
+          <price currency="PHP">40</price>
+        </item>
+        <item id="drink-05">
+          <name>Coke / Royal / Sprite 1.5L</name>
+          <price currency="PHP">95</price>
+        </item>
+        <item id="drink-06">
+          <name>Coke / Royal / Sprite 12oz</name>
+          <price currency="PHP">25</price>
+        </item>
+        <item id="drink-07">
+          <name>Coke / Royal / Sprite 8oz</name>
+          <price currency="PHP">18</price>
+        </item>
+        <item id="drink-08">
+          <name>Mineral Water 500ml</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="drink-09">
+          <name>Mineral Water 250ml</name>
+          <price currency="PHP">15</price>
+        </item>
+        <item id="drink-10">
+          <name>Minute Maid</name>
+          <price currency="PHP">45</price>
+        </item>
+        <item id="drink-11">
+          <name>Hot Coffee</name>
+          <price currency="PHP">25</price>
+        </item>
+        <item id="drink-12">
+          <name>Hot Choco</name>
+          <price currency="PHP">35</price>
+        </item>
+      </category>
+    </menu>
+    <data_notes>
+      <note type="transcription">Menu names and prices were transcribed from the supplied photographs. The spelling 'Cornbeefsilog' follows the menu image.</note>
+    </data_notes>
+  </restaurant>
+  <restaurant id="bean-and-blend" name="Bean &amp; Blend">
+    <menu>
+      <category id="bean-blend-drinks" name="Drinks" heading="Bean &amp; Blend">
+        <item id="bb-drink-01">
+          <name>Spanish Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-02">
+          <name>Caramel Macchiato</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-03">
+          <name>Seasalt Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">59</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">69</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-04">
+          <name>Americano</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-05">
+          <name>Biscoff Latte</name>
+          <note>Price sticker is difficult to read in the photo; verify with the store.</note>
+        </item>
+        <item id="bb-drink-06">
+          <name>Iced Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-07">
+          <name>Matcha Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">55</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">65</price>
+            </variant>
+          </variants>
+          <note>Prices appear on a handwritten sticker; transcribed as 55 and 65.</note>
+        </item>
+        <item id="bb-drink-08">
+          <name>Ube Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-09">
+          <name>Strawberry Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">49</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">59</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-10">
+          <name>Seasalt Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">59</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">69</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-11">
+          <name>Strawberry Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">59</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">69</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="bb-drink-12">
+          <name>Dirty Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">59</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">69</price>
+            </variant>
+          </variants>
+        </item>
+      </category>
+      <category id="specialty-drinks" name="Specialty Drinks" heading="Mango Tapioca Supreme">
+        <item id="bb-special-01">
+          <name>Mango Tapioca Supreme</name>
+          <note>Promotional poster shown; price is not visible.</note>
+        </item>
+        <item id="bb-special-02">
+          <name>Mango Graham</name>
+          <note>Shown on side panel; price is not visible.</note>
+        </item>
+        <item id="bb-special-03">
+          <name>Avocado Graham</name>
+          <note>Marked 'NOT AVAILABLE' on the menu image.</note>
+          <availability>unavailable</availability>
+        </item>
+      </category>
+      <category id="flavored-fries" name="Flavored Fries" heading="BNB fries lab">
+        <item id="bb-fries-01">
+          <name>Flavored Fries</name>
+          <variants>
+            <variant name="Regular">
+              <price currency="PHP">59</price>
+            </variant>
+            <variant name="Large">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="Barkada">
+              <price currency="PHP">149</price>
+            </variant>
+          </variants>
+          <note>Flavors shown: BBQ Chili BBQ, Sour Cream, and Cheese.</note>
+        </item>
+      </category>
+      <category id="promotions" name="Promotions">
+        <item id="bb-promo-01">
+          <name>Signature Drink + Crisp Fries</name>
+          <price currency="PHP">100</price>
+          <note>Promotional sign says 'now at P100 only'; exact drink/fries inclusions are not specified.</note>
+        </item>
+      </category>
+      <category id="coffee-specials" name="Coffee Specials">
+        <item id="bb-coffee-01">
+          <name>Ca Phe Sua Da</name>
+          <note>Vietnamese coffee poster; price is not visible.</note>
+        </item>
+        <item id="bb-coffee-02">
+          <name>Espresso Series</name>
+          <note>Poster says 'Now Available'; individual prices are not shown.</note>
+          <espresso_based_options>Spanish Latte; Caramel Macchiato; Seasalt Latte; Biscoff Latte</espresso_based_options>
+          <sweetness_levels>Original; 75%; 50%; 25%</sweetness_levels>
+          <espresso_shot_options>1 shot; 2 shots</espresso_shot_options>
+        </item>
+      </category>
+    </menu>
+    <data_notes>
+      <note type="price_variants">The drink board shows two prices for most drinks, but the size labels are not visible. They are represented as size-1 and size-2 rather than assuming specific cup sizes.</note>
+      <note type="uncertain_price" item_id="bb-drink-05">Biscoff Latte price sticker is too unclear to transcribe confidently; verify before use.</note>
+      <note type="missing_price">Prices are not visible for Mango Tapioca Supreme, Mango Graham, Ca Phe Sua Da, and the Espresso Series.</note>
+    </data_notes>
+  </restaurant>
+  <restaurant id="kitchen-garage" name="Kitchen Garage">
+    <menu>
+      <category id="silog-meals" name="Silog Meals">
+        <item id="silog-meals-01">
+          <name>Hotsilog</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="silog-meals-02">
+          <name>Longsilog</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="silog-meals-03">
+          <name>Lumpiasilog</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="silog-meals-04">
+          <name>Tosilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="silog-meals-05">
+          <name>Tapsilog</name>
+          <price currency="PHP">119</price>
+        </item>
+        <item id="silog-meals-06">
+          <name>Crispy Liempo Supreme</name>
+          <price currency="PHP">129</price>
+        </item>
+        <item id="silog-meals-07">
+          <name>Bulaksilog</name>
+          <price currency="PHP">109</price>
+        </item>
+      </category>
+      <category id="chicken-sisig" name="Chicken &amp; Sisig">
+        <item id="chicken-sisig-01">
+          <name>Signature Fried Chicken</name>
+          <price currency="PHP">89</price>
+          <note>Price transcribed as 89.00 from the photograph; image is somewhat difficult to read.</note>
+        </item>
+        <item id="chicken-sisig-02">
+          <name>Buttered Chicken</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="chicken-sisig-03">
+          <name>Buffalo Chicken</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="chicken-sisig-04">
+          <name>Chicken Ala King</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="chicken-sisig-05">
+          <name>Chicken Cordon Bleu</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="chicken-sisig-06">
+          <name>Crispy Pork Sisig</name>
+          <price currency="PHP">109</price>
+        </item>
+      </category>
+      <category id="grilled-favorites" name="Grilled Favorites">
+        <item id="grilled-favorites-01">
+          <name>Grilled Burger Steak</name>
+          <price currency="PHP">79</price>
+        </item>
+        <item id="grilled-favorites-02">
+          <name>3 pcs. BBQ</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="grilled-favorites-03">
+          <name>Chicken Inasal</name>
+          <price currency="PHP">124</price>
+        </item>
+        <item id="grilled-favorites-04">
+          <name>Grilled Liempo</name>
+          <price currency="PHP">124</price>
+        </item>
+      </category>
+      <category id="combo-meals" name="Combo Meals">
+        <item id="combo-meals-01">
+          <name>Merah + Signature Fried Chicken + Crispy Sisig</name>
+          <price currency="PHP">189</price>
+        </item>
+        <item id="combo-meals-02">
+          <name>Merah + Liempo Supreme + Crispy Sisig</name>
+          <price currency="PHP">209</price>
+        </item>
+        <item id="combo-meals-03">
+          <name>Merah + Chicken Inasal + Crispy Sisig</name>
+          <price currency="PHP">199</price>
+        </item>
+        <item id="combo-meals-04">
+          <name>Merah + Grilled Liempo + Crispy Sisig</name>
+          <price currency="PHP">199</price>
+        </item>
+        <item id="combo-meals-05">
+          <name>Merah + Bulaklak + Crispy Sisig</name>
+          <price currency="PHP">199</price>
+        </item>
+        <item id="combo-meals-06">
+          <name>Merah + Tapsilog + Crispy Sisig</name>
+          <price currency="PHP">199</price>
+        </item>
+      </category>
+      <category id="merah-meals-platters" name="Merah Meals &amp; Platters">
+        <item id="merah-meals-platters-01">
+          <name>Merah + Hotsilog</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="merah-meals-platters-02">
+          <name>Merah + Siomaisilog</name>
+          <price currency="PHP">89</price>
+        </item>
+        <item id="merah-meals-platters-03">
+          <name>Merah + Shanghaisilog</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="merah-meals-platters-04">
+          <name>Merah + Bulaksilog</name>
+          <price currency="PHP">119</price>
+        </item>
+        <item id="merah-meals-platters-05">
+          <name>Sizzling Sisig</name>
+          <price currency="PHP">209</price>
+        </item>
+        <item id="merah-meals-platters-06">
+          <name>Sizzling Buttered Chicken</name>
+          <price currency="PHP">209</price>
+        </item>
+        <item id="merah-meals-platters-07">
+          <name>Sizzling Buffalo Chicken</name>
+          <price currency="PHP">209</price>
+        </item>
+      </category>
+      <category id="others" name="Others">
+        <item id="others-01">
+          <name>Merah Rice</name>
+          <price currency="PHP">49</price>
+        </item>
+        <item id="others-02">
+          <name>Merah Upgrade</name>
+          <price currency="PHP">25</price>
+        </item>
+        <item id="others-03">
+          <name>Java Rice</name>
+          <price currency="PHP">25</price>
+        </item>
+        <item id="others-04">
+          <name>Garlic Rice</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="others-05">
+          <name>Plain Rice</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="others-06">
+          <name>Soda</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="others-07">
+          <name>Egg</name>
+          <price currency="PHP">15</price>
+        </item>
+        <item id="others-08">
+          <name>BBQ</name>
+          <price currency="PHP">25</price>
+        </item>
+        <item id="others-09">
+          <name>Shanghai</name>
+          <price currency="PHP">10</price>
+        </item>
+        <item id="others-10">
+          <name>Siomai</name>
+          <price currency="PHP">7</price>
+        </item>
+        <item id="others-11">
+          <name>Hotdog</name>
+          <price currency="PHP">25</price>
+        </item>
+      </category>
+    </menu>
+    <data_notes>
+      <note type="source_limitation">All item names and prices were transcribed solely from the supplied menu photograph. No external verification was available; treat prices as photo-based transcription.</note>
+      <note type="transcription">The menu spelling 'Merah' and item names such as 'Bulaksilog' and 'Bulaklak' are preserved as they appear in the photograph.</note>
+    </data_notes>
+  </restaurant>
+  <restaurant id="la-playas" name="La Playa's">
+    <menu>
+      <category id="double-meat-combo" name="Double Meat Combo">
+        <item id="double-meat-combo-01">
+          <name>Merah Porkchop with Cornbeef</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="double-meat-combo-02">
+          <name>Merah Porkchop with Tapa</name>
+          <price currency="PHP">160</price>
+        </item>
+        <item id="double-meat-combo-03">
+          <name>Merah Lechon with Tapa</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="double-meat-combo-04">
+          <name>Merah Porkchop with Adobo</name>
+          <price currency="PHP">160</price>
+        </item>
+        <item id="double-meat-combo-05">
+          <name>Merah Lechon with Bulaklak</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="double-meat-combo-06">
+          <name>Merah Porkchop with Bulaklak</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="double-meat-combo-07">
+          <name>Merah Porkchop with Adobong Natural</name>
+          <price currency="PHP">160</price>
+        </item>
+      </category>
+      <category id="double-meat-addons" name="Double Meat Combo Add-ons">
+        <item id="double-meat-addons-01">
+          <name>Spam</name>
+          <price currency="PHP">50</price>
+        </item>
+        <item id="double-meat-addons-02">
+          <name>Maling</name>
+          <price currency="PHP">40</price>
+        </item>
+        <item id="double-meat-addons-03">
+          <name>Egg</name>
+          <price currency="PHP">23</price>
+          <note>Price is hard to read on the photo; transcribed as 23.</note>
+        </item>
+        <item id="double-meat-addons-04">
+          <name>Fries</name>
+          <price currency="PHP">55</price>
+        </item>
+        <item id="double-meat-addons-05">
+          <name>Hotdog</name>
+          <price currency="PHP">40</price>
+        </item>
+      </category>
+      <category id="nasi-goreng" name="Nasi Goreng" heading="Merah, Kuning, Tinapa, Wow Chow">
+        <item id="nasi-goreng-01">
+          <name>Merah Porkchop</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-02">
+          <name>Merah Adobo</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-03">
+          <name>Merah Chicken</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-04">
+          <name>Merah Adobong Natural</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-05">
+          <name>Merah Cornbeef</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">139</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">155</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-06">
+          <name>Merah Tapa</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-07">
+          <name>Merah Spam</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-08">
+          <name>Merah Liempo</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">109</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">125</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-09">
+          <name>Merah Lechon</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">139</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">155</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="nasi-goreng-10">
+          <name>Merah Bulaklak</name>
+          <variants>
+            <variant name="Plain">
+              <price currency="PHP">139</price>
+            </variant>
+            <variant name="w/ Egg">
+              <price currency="PHP">155</price>
+            </variant>
+          </variants>
+          <note>Menu spells it 'Bulalkalk'.</note>
+        </item>
+      </category>
+      <category id="nasi-goreng-rice" name="Nasi Goreng Rice Only">
+        <item id="nasi-goreng-rice-01">
+          <name>Merah or Kuning Small</name>
+          <price currency="PHP">45</price>
+        </item>
+        <item id="nasi-goreng-rice-02">
+          <name>Merah or Kuning Large</name>
+          <price currency="PHP">55</price>
+        </item>
+        <item id="nasi-goreng-rice-03">
+          <name>Wowchow w/ Adobo Strips</name>
+          <price currency="PHP">75</price>
+        </item>
+        <item id="nasi-goreng-rice-04">
+          <name>Tinapa Rice w/ Egg</name>
+          <price currency="PHP">78</price>
+        </item>
+      </category>
+      <category id="platters" name="Platters">
+        <item id="platters-01">
+          <name>Merah Platter</name>
+          <price currency="PHP">230</price>
+        </item>
+        <item id="platters-02">
+          <name>Chinese Fried Rice</name>
+          <price currency="PHP">230</price>
+        </item>
+        <item id="platters-03">
+          <name>Wow Chow Platter</name>
+          <price currency="PHP">330</price>
+        </item>
+        <item id="platters-04">
+          <name>Java Platter</name>
+          <price currency="PHP">230</price>
+        </item>
+        <item id="platters-05">
+          <name>Tinapa Platter</name>
+          <price currency="PHP">230</price>
+        </item>
+      </category>
+      <category id="silog-meals" name="Silog Meals">
+        <item id="silog-meals-01">
+          <name>Porkchopsilog</name>
+          <price currency="PHP">105</price>
+        </item>
+        <item id="silog-meals-02">
+          <name>Chickensilog</name>
+          <price currency="PHP">105</price>
+        </item>
+        <item id="silog-meals-03">
+          <name>Bulaksilog</name>
+          <price currency="PHP">119</price>
+        </item>
+        <item id="silog-meals-04">
+          <name>Porktapasilog</name>
+          <price currency="PHP">109</price>
+        </item>
+        <item id="silog-meals-05">
+          <name>Lechonsilog</name>
+          <price currency="PHP">119</price>
+        </item>
+        <item id="silog-meals-06">
+          <name>Liemposilog</name>
+          <price currency="PHP">105</price>
+        </item>
+        <item id="silog-meals-07">
+          <name>Spamsilog</name>
+          <price currency="PHP">85</price>
+        </item>
+        <item id="silog-meals-08">
+          <name>Hotsilog</name>
+          <price currency="PHP">70</price>
+        </item>
+        <item id="silog-meals-09">
+          <name>Longsilog</name>
+          <price currency="PHP">65</price>
+        </item>
+        <item id="silog-meals-10">
+          <name>Baconsilog</name>
+          <price currency="PHP">65</price>
+        </item>
+        <item id="silog-meals-11">
+          <name>Malingsilog</name>
+          <price currency="PHP">65</price>
+        </item>
+        <item id="silog-meals-12">
+          <name>Cornbeefsilog</name>
+          <price currency="PHP">109</price>
+        </item>
+        <item id="silog-meals-13">
+          <name>Adosilog</name>
+          <price currency="PHP">109</price>
+        </item>
+      </category>
+      <category id="plain-rice-meals" name="Plain Rice Meals">
+        <item id="plain-rice-meals-01">
+          <name>Porkchop w/ Rice and Egg</name>
+          <price currency="PHP">100</price>
+        </item>
+        <item id="plain-rice-meals-02">
+          <name>Spam w/ Rice and Egg</name>
+          <price currency="PHP">80</price>
+        </item>
+        <item id="plain-rice-meals-03">
+          <name>Lechon w/ Rice and Egg</name>
+          <price currency="PHP">115</price>
+        </item>
+        <item id="plain-rice-meals-04">
+          <name>Bulaklak w/ Rice and Egg</name>
+          <price currency="PHP">115</price>
+        </item>
+        <item id="plain-rice-meals-05">
+          <name>Adobo w/ Rice and Egg</name>
+          <price currency="PHP">100</price>
+        </item>
+        <item id="plain-rice-meals-06">
+          <name>Chicken w/ Rice and Egg</name>
+          <price currency="PHP">100</price>
+        </item>
+        <item id="plain-rice-meals-07">
+          <name>Porktapa w/ Rice and Egg</name>
+          <price currency="PHP">100</price>
+        </item>
+        <item id="plain-rice-meals-08">
+          <name>Liempo w/ Rice and Egg</name>
+          <price currency="PHP">100</price>
+        </item>
+        <item id="plain-rice-meals-09">
+          <name>Hotdog w/ Rice and Egg</name>
+          <price currency="PHP">65</price>
+        </item>
+        <item id="plain-rice-meals-10">
+          <name>Hotdog w/ Rice</name>
+          <price currency="PHP">55</price>
+        </item>
+      </category>
+      <category id="pancit-canton" name="Pancit Canton">
+        <item id="pancit-canton-01">
+          <name>Rice</name>
+          <price currency="PHP">58</price>
+        </item>
+        <item id="pancit-canton-02">
+          <name>Rice and Egg</name>
+          <price currency="PHP">75</price>
+        </item>
+        <item id="pancit-canton-03">
+          <name>Egg</name>
+          <price currency="PHP">60</price>
+        </item>
+      </category>
+      <category id="lucky-me" name="Lucky Me Combos">
+        <item id="lucky-me-01">
+          <name>Fries &amp; Hotdog w/ Drinks</name>
+          <price currency="PHP">109</price>
+        </item>
+        <item id="lucky-me-02">
+          <name>Hotdog Combo w/ Pancit Canton</name>
+          <price currency="PHP">109</price>
+        </item>
+        <item id="lucky-me-03">
+          <name>Chicken Combo w/ Pancit Canton</name>
+          <price currency="PHP">135</price>
+        </item>
+        <item id="lucky-me-04">
+          <name>Porkchop Combo w/ Pancit Canton</name>
+          <price currency="PHP">135</price>
+        </item>
+        <item id="lucky-me-05">
+          <name>Maling Combo w/ Pancit Canton</name>
+          <price currency="PHP">109</price>
+        </item>
+        <item id="lucky-me-06">
+          <name>Spam Combo w/ Pancit Canton</name>
+          <price currency="PHP">135</price>
+        </item>
+      </category>
+      <category id="snack-combo" name="Playa's Snack Combo">
+        <item id="snack-combo-01">
+          <name>Playa's Combo 1 (La Playa Burger, University Frappe, Fries &amp; Hotdog)</name>
+          <price currency="PHP">250</price>
+        </item>
+        <item id="snack-combo-02">
+          <name>Playa's Combo 2 (La Playa Burger, University Frappe, Fries &amp; Hotdog)</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="snack-combo-03">
+          <name>Playa's Combo 3 (La Playa Burger, Milkshake, Fries &amp; Hotdog)</name>
+          <price currency="PHP">200</price>
+        </item>
+        <item id="snack-combo-04">
+          <name>Playa's Combo 4 (La Playa Burger, Milkshake, Fries &amp; Hotdog)</name>
+          <price currency="PHP">215</price>
+        </item>
+        <item id="snack-combo-05">
+          <name>Samyang Cheese Ramyun w/ Egg</name>
+          <price currency="PHP">119</price>
+        </item>
+        <item id="snack-combo-06">
+          <name>Samyang Ramen Spicy w/ Egg</name>
+          <price currency="PHP">129</price>
+        </item>
+        <item id="snack-combo-07">
+          <name>La Playa's Patty Burger</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="snack-combo-08">
+          <name>Pica Pica Snack</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="snack-combo-09">
+          <name>La Playa's Egg Sandwich</name>
+          <price currency="PHP">55</price>
+        </item>
+        <item id="snack-combo-10">
+          <name>Fish and Fries</name>
+          <price currency="PHP">80</price>
+        </item>
+        <item id="snack-combo-11">
+          <name>La Playa's Signature Halo!</name>
+          <price currency="PHP">139</price>
+        </item>
+      </category>
+      <category id="university-frappe" name="University Frappe">
+        <item id="university-frappe-01">
+          <name>Caramel Unceana</name>
+          <price currency="PHP">99</price>
+          <note>Spelling is hard to read on the photo.</note>
+        </item>
+        <item id="university-frappe-02">
+          <name>Ocean Vanilla</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="university-frappe-03">
+          <name>Marinera Java</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="university-frappe-04">
+          <name>Atenista Mocha</name>
+          <price currency="PHP">99</price>
+        </item>
+        <item id="university-frappe-05">
+          <name>Choco Brownies</name>
+          <note>Price sticker is not legible.</note>
+        </item>
+        <item id="university-frappe-06">
+          <name>Sweet Seminarian</name>
+          <note>Price sticker is not legible.</note>
+        </item>
+        <item id="university-frappe-07">
+          <name>Peanut Butter Smoothie</name>
+          <note>Price sticker is not legible.</note>
+        </item>
+        <item id="university-frappe-08">
+          <name>Rockyroad Collegiala</name>
+          <note>Price sticker is not legible.</note>
+        </item>
+      </category>
+      <category id="beverages" name="Beverages">
+        <item id="beverages-01">
+          <name>Cucumber Slashes</name>
+          <price currency="PHP">80</price>
+          <note>Spelling as shown on the menu; may be 'Slushes'.</note>
+        </item>
+        <item id="beverages-02">
+          <name>Strawberry Fizz</name>
+          <price currency="PHP">80</price>
+        </item>
+        <item id="beverages-03">
+          <name>Strawberry Acai</name>
+          <price currency="PHP">80</price>
+        </item>
+        <item id="beverages-04">
+          <name>Juci Grape</name>
+          <price currency="PHP">80</price>
+        </item>
+      </category>
+      <category id="milkshake" name="Milkshake">
+        <item id="milkshake-01">
+          <name>Chocolate</name>
+          <price currency="PHP">90</price>
+        </item>
+        <item id="milkshake-02">
+          <name>Caramel</name>
+          <price currency="PHP">90</price>
+        </item>
+        <item id="milkshake-03">
+          <name>Strawberry</name>
+          <price currency="PHP">90</price>
+        </item>
+      </category>
+      <category id="coffee-hot" name="Coffee Bar" heading="Hot">
+        <item id="coffee-hot-01">
+          <name>Americano</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-02">
+          <name>Cafe Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-03">
+          <name>Cappuccino</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-04">
+          <name>Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-05">
+          <name>Spanish Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-06">
+          <name>Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-07">
+          <name>Caramel Macchiato</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-08">
+          <name>White Chocolate Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-09">
+          <name>Salted Caramel</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-10">
+          <name>Flavored Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-11">
+          <name>Costa Rica</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-hot-12">
+          <name>Bamboo Charcoal</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">89</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">99</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">109</price>
+            </variant>
+          </variants>
+        </item>
+      </category>
+      <category id="coffee-iced" name="Coffee Bar" heading="Iced">
+        <item id="coffee-iced-01">
+          <name>Americano</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-02">
+          <name>Cafe Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-03">
+          <name>Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-04">
+          <name>Spanish Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-05">
+          <name>Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-06">
+          <name>Hazelnut</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-07">
+          <name>Caramel Macchiato</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-08">
+          <name>White Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-09">
+          <name>Salted Caramel</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-10">
+          <name>Flavored Latte</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-11">
+          <name>Costa Rica</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="coffee-iced-12">
+          <name>Bamboo Charcoal</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+            <variant name="size-3">
+              <price currency="PHP">95</price>
+            </variant>
+          </variants>
+        </item>
+      </category>
+      <category id="milk-tea" name="Milk Tea">
+        <item id="milk-tea-01">
+          <name>Okinawa</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-02">
+          <name>Wintermelon</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-03">
+          <name>Taro</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-04">
+          <name>Chocolate</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-05">
+          <name>Matcha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-06">
+          <name>Cookies &amp; Cream</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-07">
+          <name>Strawberry</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-08">
+          <name>Red Velvet</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-09">
+          <name>Cheesecake</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-10">
+          <name>Mocha</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="milk-tea-11">
+          <name>Dark Choco</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">69</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">79</price>
+            </variant>
+          </variants>
+        </item>
+      </category>
+      <category id="fruit-tea" name="Fruit Tea">
+        <item id="fruit-tea-01">
+          <name>Green Apple</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-02">
+          <name>Lemon</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-03">
+          <name>Lychee</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-04">
+          <name>Mango</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-05">
+          <name>Mix Berries</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-06">
+          <name>Melon</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-07">
+          <name>Blueberries</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-08">
+          <name>Passion Fruit</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-09">
+          <name>Kiwi</name>
+          <variants>
+            <variant name="size-1">
+              <price currency="PHP">75</price>
+            </variant>
+            <variant name="size-2">
+              <price currency="PHP">85</price>
+            </variant>
+          </variants>
+        </item>
+        <item id="fruit-tea-10">
+          <name>Fruit Tea Options: Soda, Tea, Water</name>
+          <note>Base options listed under the fruit tea flavors.</note>
+        </item>
+      </category>
+      <category id="drink-addons" name="Drink Add-ons">
+        <item id="drink-addons-01">
+          <name>Cream Cheese</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="drink-addons-02">
+          <name>Pearl</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="drink-addons-03">
+          <name>Nata</name>
+          <price currency="PHP">20</price>
+        </item>
+        <item id="drink-addons-04">
+          <name>Oreo</name>
+          <price currency="PHP">20</price>
+        </item>
+      </category>
+    </menu>
+    <data_notes>
+      <note type="source_limitation">All item names and prices were transcribed solely from the supplied menu photographs. No external verification was available; treat prices as photo-based transcription.</note>
+      <note type="price_variants">Coffee drinks show three prices and milk tea and fruit tea show two, but the size labels are not legible. They are represented as size-1, size-2 and size-3 rather than assuming specific cup sizes.</note>
+      <note type="obscured_item">One line in the Nasi Goreng list and one line in the Silog Meals list are covered by tape or stickers and were not transcribed.</note>
+      <note type="missing_price">Prices are not legible for Choco Brownies, Sweet Seminarian, Peanut Butter Smoothie, and Rockyroad Collegiala.</note>
+      <note type="uncertain_price" item_id="snack-combo-01">Combos 1 and 2 list the same items but different prices (250 and 215); transcribed as shown. Combos 3 and 4 also differ (200 and 215).</note>
+      <note type="transcription">Menu spellings such as 'Merah', 'Bulaksilog' and 'Bulaklak' are preserved as they appear in the photographs.</note>
+    </data_notes>
+  </restaurant>
+</restaurant_menus>

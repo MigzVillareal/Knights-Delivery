@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CATS, DAILY_JOE_MENU, FIXED_DELIVERY_FEE, PICKUP_LOCATIONS, DROPOFF_LOCATIONS } from '../../data.js';
+import restaurantMenusXml from '../../data/restaurant_menus.xml?raw';
 import './CreatePage.css';
 
 const STEPS = [
@@ -19,14 +20,73 @@ const PAYMENT_OPTIONS = [
   { id: 'E-Wallet', icon: 'fa-wallet', label: 'E-Wallet' },
 ];
 
-function formatDailyJoeItems(qtyMap) {
-  return DAILY_JOE_MENU
-    .filter(item => (qtyMap[item.id] || 0) > 0)
+function parseRestaurantMenus(xml) {
+  const document = new DOMParser().parseFromString(xml, 'application/xml');
+  return Array.from(document.querySelectorAll('restaurant')).map(restaurant => ({
+    id: restaurant.getAttribute('id'),
+    name: restaurant.getAttribute('name'),
+    categories: Array.from(restaurant.querySelectorAll(':scope > menu > category')).map(category => ({
+      id: category.getAttribute('id'),
+      name: category.getAttribute('name'),
+      heading: category.getAttribute('heading') || category.getAttribute('name'),
+      items: Array.from(category.querySelectorAll(':scope > item'))
+        .filter(item => item.querySelector(':scope > availability')?.textContent.trim() !== 'unavailable')
+        .map(item => {
+          const id = item.getAttribute('id');
+          const name = item.querySelector(':scope > name')?.textContent.trim() || 'Unnamed item';
+          const directPrice = item.querySelector(':scope > price');
+          const variants = Array.from(item.querySelectorAll(':scope > variants > variant')).map(variant => ({
+            id: `${id}::${variant.getAttribute('name')}`,
+            name: variant.getAttribute('name'),
+            price: Number(variant.querySelector(':scope > price')?.textContent || 0) || null,
+          }));
+
+          return {
+            id,
+            name,
+            price: directPrice ? Number(directPrice.textContent) : null,
+            variants,
+          };
+        }),
+    })),
+  }));
+}
+
+const XML_RESTAURANT_MENUS = parseRestaurantMenus(restaurantMenusXml);
+
+const DAILY_JOE_BRANCH = {
+  id: 'daily_joe',
+  name: 'Daily Joe',
+  categories: [{ id: 'daily-joe-drinks', name: 'Drinks', heading: 'Daily Joe', items: DAILY_JOE_MENU }],
+};
+
+function getMenuBranch(branchId) {
+  if (branchId === 'daily_joe') return DAILY_JOE_BRANCH;
+  return XML_RESTAURANT_MENUS.find(branch => branch.id === branchId);
+}
+
+function getMenuItems(branch) {
+  return branch?.categories.flatMap(category => category.items) || [];
+}
+
+function formatMenuItems(qtyMap, menuItems) {
+  return menuItems
+    .flatMap(item => item.variants?.length
+      ? item.variants.map(variant => ({ key: variant.id, name: `${item.name} (${variant.name})`, price: variant.price }))
+      : [{ key: item.id, name: item.name, price: item.price }])
+    .filter(item => (qtyMap[item.key] || 0) > 0)
     .map(item => {
-      const qty = qtyMap[item.id];
+      const qty = qtyMap[item.key];
       return qty > 1 ? `${qty}x ${item.name}` : item.name;
     })
     .join(', ');
+}
+
+function getMenuSubtotal(qtyMap, menuItems) {
+  return menuItems.flatMap(item => item.variants?.length
+    ? item.variants.map(variant => ({ key: variant.id, price: variant.price }))
+    : [{ key: item.id, price: item.price }])
+    .reduce((sum, item) => sum + ((item.price || 0) * (qtyMap[item.key] || 0)), 0);
 }
 
 export default function CreatePage({ initialCategory = '', onSubmit }) {
@@ -55,10 +115,16 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
   const isFoodAndDrinks = cat === 'food';
   const isDailyJoe = isFoodAndDrinks && foodBranch === 'daily_joe';
   const isCustomFood = isFoodAndDrinks && foodBranch === 'custom';
-  const selectedMenuEntries = DAILY_JOE_MENU.filter(item => (menuQty[item.id] || 0) > 0);
-  const menuSubtotal = isDailyJoe
-    ? selectedMenuEntries.reduce((sum, item) => sum + item.price * (menuQty[item.id] || 0), 0)
-    : 0;
+  const activeMenuBranch = isFoodAndDrinks ? getMenuBranch(foodBranch) : null;
+  const activeMenuItems = getMenuItems(activeMenuBranch);
+  const isMenuBranch = Boolean(activeMenuBranch);
+  const selectedMenuEntries = isMenuBranch
+    ? activeMenuItems.flatMap(item => item.variants?.length
+      ? item.variants.map(variant => ({ key: variant.id, name: `${item.name} (${variant.name})`, price: variant.price }))
+      : [{ key: item.id, name: item.name, price: item.price }])
+      .filter(item => (menuQty[item.key] || 0) > 0)
+    : [];
+  const menuSubtotal = isMenuBranch ? getMenuSubtotal(menuQty, activeMenuItems) : 0;
   const finalTotal = menuSubtotal + fee;
 
   const catInfo = CATS[cat];
@@ -98,9 +164,11 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
     setFoodBranch(branch);
     setShowBranchModal(false);
     setErrors(current => ({ ...current, foodBranch: '', items: '', pickup: '' }));
-    if (branch === 'daily_joe') {
-      setPickup('Daily Joe');
-      setItems(formatDailyJoeItems(menuQty));
+    const selectedBranch = getMenuBranch(branch);
+    if (selectedBranch) {
+      setPickup(selectedBranch.name);
+      setMenuQty({});
+      setItems('');
     } else {
       setMenuQty({});
       setPickup(prev => (prev === 'Daily Joe' || prev === "Bam-Bam's Canteen" ? '' : prev));
@@ -118,7 +186,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
       } else {
         nextMap[itemId] = nextQty;
       }
-      setItems(formatDailyJoeItems(nextMap));
+      setItems(formatMenuItems(nextMap, activeMenuItems));
       setErrors(current => ({ ...current, items: '' }));
       return nextMap;
     });
@@ -137,9 +205,9 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
       if (cat === 'food') {
         if (!foodBranch) {
           nextErrors.foodBranch = 'Please select a branch.';
-        } else if (foodBranch === 'daily_joe') {
+          } else if (isMenuBranch) {
           if (selectedMenuEntries.length === 0) {
-            nextErrors.items = 'Please choose at least one drink from the Daily Joe menu.';
+              nextErrors.items = 'Please choose at least one item from the menu.';
           }
         } else if (foodBranch === 'custom') {
           if (!pickup.trim()) nextErrors.pickup = 'Please enter the branch name.';
@@ -331,58 +399,74 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                       style={{ width: '100%', textAlign: 'left' }}
                     >
                       <div className="tile t-food" style={{ width: 42, height: 42, borderRadius: 13 }}>
-                        <i className={`fa-solid ${isDailyJoe ? 'fa-mug-hot' : 'fa-store'}`} style={{ fontSize: 18 }} />
+                        <i className={`fa-solid ${isDailyJoe ? 'fa-mug-hot' : isMenuBranch ? 'fa-utensils' : 'fa-store'}`} style={{ fontSize: 18 }} />
                       </div>
                       <div className={`grow${!foodBranch ? ' ph' : ''}`}>
-                        {isDailyJoe ? 'Daily Joe' : isCustomFood ? 'Custom' : 'Select branch'}
+                        {activeMenuBranch?.name || (isCustomFood ? 'Custom' : 'Select branch')}
                       </div>
                       <i className="fa-solid fa-chevron-down" style={{ color: 'var(--muted)', fontSize: 16 }} />
                     </button>
                     {errors.foodBranch && <div className="hint show" role="alert">{errors.foodBranch}</div>}
                   </div>
 
-                  {isDailyJoe && (
+                  {isMenuBranch && (
                     <div className="field">
-                      <label>Daily Joe Menu <span className="req">*</span></label>
-                      <div className="create-menu-grid">
-                        {DAILY_JOE_MENU.map(item => {
-                          const qty = menuQty[item.id] || 0;
-                          const isSelected = qty > 0;
-                          return (
-                            <div
-                              key={item.id}
-                              className={`create-menu-card${isSelected ? ' is-selected' : ''}`}
-                              onClick={() => toggleMenuItem(item.id)}
-                              role="button"
-                              tabIndex={0}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  toggleMenuItem(item.id);
-                                }
-                              }}
-                            >
-                              <div className="create-menu-info">
-                                <b>{item.name}</b>
-                                <span>₱{item.price}</span>
-                              </div>
-                              {isSelected ? (
-                                <div className="create-menu-qty" onClick={e => e.stopPropagation()}>
-                                  <button type="button" aria-label={`Decrease ${item.name}`} onClick={() => updateMenuItemQty(item.id, -1)}>
-                                    <i className="fa-solid fa-minus" />
-                                  </button>
-                                  <span>{qty}</span>
-                                  <button type="button" aria-label={`Increase ${item.name}`} onClick={() => updateMenuItemQty(item.id, 1)}>
-                                    <i className="fa-solid fa-plus" />
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="create-menu-add"><i className="fa-solid fa-plus" /></span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <label>{activeMenuBranch.name} Menu <span className="req">*</span></label>
+                      {activeMenuBranch.categories.map(category => (
+                        <div className="create-menu-category" key={category.id}>
+                          <h3>{category.heading}</h3>
+                          <div className="create-menu-grid">
+                            {category.items.map(item => {
+                              const choices = item.variants?.length
+                                ? item.variants.map(variant => ({
+                                    key: variant.id,
+                                    label: variant.name,
+                                    price: variant.price,
+                                  }))
+                                : [{ key: item.id, label: '', price: item.price }];
+
+                              return choices.map(choice => {
+                                const qty = menuQty[choice.key] || 0;
+                                const isSelected = qty > 0;
+                                const displayName = choice.label ? `${item.name} (${choice.label})` : item.name;
+                                return (
+                                  <div
+                                    key={choice.key}
+                                    className={`create-menu-card${isSelected ? ' is-selected' : ''}`}
+                                    onClick={() => toggleMenuItem(choice.key)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        toggleMenuItem(choice.key);
+                                      }
+                                    }}
+                                  >
+                                    <div className="create-menu-info">
+                                      <b>{displayName}</b>
+                                      <span>{choice.price ? `₱${choice.price}` : 'Price unavailable'}</span>
+                                    </div>
+                                    {isSelected ? (
+                                      <div className="create-menu-qty" onClick={e => e.stopPropagation()}>
+                                        <button type="button" aria-label={`Decrease ${displayName}`} onClick={() => updateMenuItemQty(choice.key, -1)}>
+                                          <i className="fa-solid fa-minus" />
+                                        </button>
+                                        <span>{qty}</span>
+                                        <button type="button" aria-label={`Increase ${displayName}`} onClick={() => updateMenuItemQty(choice.key, 1)}>
+                                          <i className="fa-solid fa-plus" />
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <span className="create-menu-add"><i className="fa-solid fa-plus" /></span>
+                                    )}
+                                  </div>
+                                );
+                              });
+                            })}
+                          </div>
+                        </div>
+                      ))}
                       {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
                       {menuSubtotal > 0 && (
                         <div className="create-menu-subtotal">
@@ -441,41 +525,41 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
               <div className="field">
                 <label htmlFor="cs-pickup">
                   Pickup location <span className="req">*</span>
-                  {isDailyJoe && <span className="create-optional"> (locked to selected branch)</span>}
+                  {isMenuBranch && <span className="create-optional"> (locked to selected branch)</span>}
                 </label>
                 <div className="inputwrap">
-                  <span className="lead"><i className={`fa-solid ${isDailyJoe ? 'fa-lock' : 'fa-store'}`} /></span>
+                  <span className="lead"><i className={`fa-solid ${isMenuBranch ? 'fa-lock' : 'fa-store'}`} /></span>
                   <input
-                    className={`input has-lead${errors.pickup ? ' invalid' : ''}${isDailyJoe ? ' is-locked' : ''}`}
+                    className={`input has-lead${errors.pickup ? ' invalid' : ''}${isMenuBranch ? ' is-locked' : ''}`}
                     id="cs-pickup"
                     placeholder="Search stores by name"
                     value={pickup}
-                    readOnly={isDailyJoe}
-                    disabled={isDailyJoe}
+                    readOnly={isMenuBranch}
+                    disabled={isMenuBranch}
                     aria-invalid={Boolean(errors.pickup)}
                     aria-describedby={errors.pickup ? 'cs-pickup-error' : undefined}
-                    role={isDailyJoe ? undefined : 'combobox'}
-                    aria-autocomplete={isDailyJoe ? undefined : 'list'}
-                    aria-expanded={isDailyJoe ? undefined : (pickupFocused && pickupMatches.length > 0)}
-                    aria-controls={isDailyJoe ? undefined : 'cs-pickup-options'}
-                    aria-activedescendant={isDailyJoe ? undefined : (pickupMatches[activePickupIndex] ? `cs-pickup-option-${activePickupIndex}` : undefined)}
+                    role={isMenuBranch ? undefined : 'combobox'}
+                    aria-autocomplete={isMenuBranch ? undefined : 'list'}
+                    aria-expanded={isMenuBranch ? undefined : (pickupFocused && pickupMatches.length > 0)}
+                    aria-controls={isMenuBranch ? undefined : 'cs-pickup-options'}
+                    aria-activedescendant={isMenuBranch ? undefined : (pickupMatches[activePickupIndex] ? `cs-pickup-option-${activePickupIndex}` : undefined)}
                     onFocus={() => {
-                      if (!isDailyJoe) setPickupFocused(true);
+                      if (!isMenuBranch) setPickupFocused(true);
                     }}
                     onBlur={() => {
                       setPickupFocused(false);
                       setActivePickupIndex(-1);
                     }}
                     onKeyDown={event => {
-                      if (!isDailyJoe) handlePickupKeyDown(event);
+                      if (!isMenuBranch) handlePickupKeyDown(event);
                     }}
                     onChange={event => {
-                      if (isDailyJoe) return;
+                      if (isMenuBranch) return;
                       updateLocation(setPickup, 'pickup')(event.target.value);
                       setActivePickupIndex(0);
                     }}
                   />
-                  {!isDailyJoe && pickupFocused && pickupMatches.length > 0 && (
+                  {!isMenuBranch && pickupFocused && pickupMatches.length > 0 && (
                     <ul className="create-autocomplete-options" id="cs-pickup-options" role="listbox" aria-label="Matching stores">
                       {pickupMatches.map((location, index) => (
                         <li
@@ -743,6 +827,8 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
               padding: '24px 20px 26px',
               width: 'calc(100vw - 32px)',
               maxWidth: 380,
+              maxHeight: 'calc(100vh - 32px)',
+              overflowY: 'auto',
               boxSizing: 'border-box',
               boxShadow: 'var(--shadow-pop)',
             }}
@@ -753,6 +839,12 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
             </h2>
             {[
               { id: 'daily_joe', label: 'Daily Joe', sub: 'Choose drinks from Daily Joe menu', icon: 'fa-mug-hot' },
+              ...XML_RESTAURANT_MENUS.map(branch => ({
+                id: branch.id,
+                label: branch.name,
+                sub: `${branch.categories.length} menu categories`,
+                icon: 'fa-utensils',
+              })),
               { id: 'custom', label: 'Custom', sub: 'Enter any branch name and order', icon: 'fa-store' },
             ].map(opt => (
               <div
