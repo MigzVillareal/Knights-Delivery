@@ -204,12 +204,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                         {totalAmount === null ? (
                           <span className="earn-breakdown">Payout not configured</span>
                         ) : (
-                          <>
-                            <span className="earn-val">₱{totalAmount}</span>
-                            <span className="earn-breakdown">
-                              {itemTotal > 0 ? `₱${itemTotal} order + ₱${fee} fee` : `₱${fee} delivery fee`}
-                            </span>
-                          </>
+                          <span className="earn-val">₱{totalAmount}</span>
                         )}
                       </div>
                     </div>
@@ -280,14 +275,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                       {activeOrder.fee === null || activeOrder.fee === undefined ? (
                         <span className="earn-breakdown">Payout not configured</span>
                       ) : (
-                        <>
-                          <span className="earn-val">₱{activeOrder.totalAmount || activeOrder.fee}</span>
-                          <span className="earn-breakdown">
-                            {activeOrder.itemTotal > 0
-                              ? `₱${activeOrder.itemTotal} order + ₱${activeOrder.fee || 20} fee`
-                              : `₱${activeOrder.fee || 20} delivery fee`}
-                          </span>
-                        </>
+                        <span className="earn-val">₱{activeOrder.totalAmount || activeOrder.fee}</span>
                       )}
                     </div>
                   </div>
