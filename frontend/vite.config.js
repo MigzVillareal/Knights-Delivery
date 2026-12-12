@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/v1': {
-        target: 'https://test-knights-delivery-backend.vercel.app',
+        target: 'https://knights-delivery-2dqq.vercel.app',
         changeOrigin: true,
         secure: true,
       },
