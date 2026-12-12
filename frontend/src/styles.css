@@ -2926,6 +2926,12 @@ body.dark .catcard .cic {
   transition: background .18s;
 }
 
+#page-requests .listrow {
+  grid-template-columns: 48px minmax(0, 1fr) auto auto auto;
+  gap: 16px;
+  padding: 14px 12px;
+}
+
 .listrow+.listrow {
   border-top: 1.5px solid var(--line);
 }
@@ -5289,6 +5295,44 @@ body.dark .navitem.active .navico {
   .listrow .row-actions {
     grid-column: 1 / -1;
     justify-content: flex-end;
+    opacity: 1;
+  }
+
+  #page-requests .listrow {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px 14px;
+    padding: 16px 10px;
+    align-items: start;
+  }
+
+  #page-requests .listrow .status {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: start;
+    margin-bottom: 2px;
+  }
+
+  #page-requests .listrow .tile {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #page-requests .listrow .tcell {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  #page-requests .listrow .rdate {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: -2px;
+  }
+
+  #page-requests .listrow .row-actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    justify-content: flex-end;
+    margin-top: 4px;
     opacity: 1;
   }
 }
