@@ -2,18 +2,69 @@
 
 import { apiRequest } from './client.js';
 import { DAILY_JOE_MENU, FIXED_DELIVERY_FEE, formatOrderId } from '../data.js';
+import restaurantMenusXml from '../data/restaurant_menus.xml?raw';
 export { formatOrderId };
 
-function computeMenuSubtotal(itemsText) {
+const MENU_PRICE_LOOKUP = (() => {
+  const byRestaurant = new Map();
+  const globalPrices = new Map();
+
+  const dailyJoeMap = new Map();
+  for (const item of DAILY_JOE_MENU) {
+    const key = item.name.toLowerCase();
+    dailyJoeMap.set(key, item.price);
+    globalPrices.set(key, item.price);
+  }
+  byRestaurant.set('daily joe', dailyJoeMap);
+
+  if (typeof DOMParser !== 'undefined' && restaurantMenusXml) {
+    try {
+      const doc = new DOMParser().parseFromString(restaurantMenusXml, 'application/xml');
+      for (const restaurant of doc.querySelectorAll('restaurant')) {
+        const restaurantName = (restaurant.getAttribute('name') || '').trim().toLowerCase();
+        const rMap = new Map();
+        for (const item of restaurant.querySelectorAll('item')) {
+          const itemName = (item.querySelector(':scope > name')?.textContent || '').trim();
+          if (!itemName) continue;
+          const directPrice = Number(item.querySelector(':scope > price')?.textContent || 0);
+          if (directPrice > 0) {
+            const key = itemName.toLowerCase();
+            rMap.set(key, directPrice);
+            if (!globalPrices.has(key)) globalPrices.set(key, directPrice);
+          }
+          for (const variant of item.querySelectorAll(':scope > variants > variant')) {
+            const variantName = (variant.getAttribute('name') || '').trim();
+            const variantPrice = Number(variant.querySelector(':scope > price')?.textContent || 0);
+            if (variantName && variantPrice > 0) {
+              const key = `${itemName} (${variantName})`.toLowerCase();
+              rMap.set(key, variantPrice);
+              if (!globalPrices.has(key)) globalPrices.set(key, variantPrice);
+            }
+          }
+        }
+        if (restaurantName) byRestaurant.set(restaurantName, rMap);
+      }
+    } catch {
+      // ignore XML parse errors
+    }
+  }
+
+  return { byRestaurant, globalPrices };
+})();
+
+function computeMenuSubtotal(itemsText, pickupAddress = '') {
   if (!itemsText || typeof itemsText !== 'string') return 0;
+  const rMap = pickupAddress
+    ? MENU_PRICE_LOOKUP.byRestaurant.get(String(pickupAddress).trim().toLowerCase())
+    : null;
   let total = 0;
   for (const part of itemsText.split(',')) {
     const trimmed = part.trim();
     const match = trimmed.match(/^(?:(\d+)\s*x\s+)?(.+)$/i);
     const qty = match && match[1] ? Number(match[1]) : 1;
     const name = (match ? match[2] : trimmed).trim().toLowerCase();
-    const menuItem = DAILY_JOE_MENU.find(m => m.name.toLowerCase() === name);
-    if (menuItem) total += menuItem.price * qty;
+    const price = rMap?.get(name) ?? MENU_PRICE_LOOKUP.globalPrices.get(name);
+    if (price) total += price * qty;
   }
   return total;
 }
@@ -190,7 +241,7 @@ export function normalizeRequest(raw) {
     itemTotal = estimatePhp - fee;
   }
   if (!itemTotal) {
-    itemTotal = computeMenuSubtotal(items);
+    itemTotal = computeMenuSubtotal(items, pickup);
   }
   const totalAmount = itemTotal > 0 ? itemTotal + fee : fee;
 
