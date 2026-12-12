@@ -11,6 +11,7 @@ import { getProfile, updateProfile } from './api/profile.js';
 import {
   fetchRequests,
   createRequest,
+  cancelRequest,
   fetchRequestEvents,
   cacheOrderDetails,
   getCachedOrder,
@@ -586,6 +587,15 @@ export default function App() {
     }
   }
 
+  async function handleCancelOrder(orderId) {
+    const cancelledOrder = await cancelRequest(orderId);
+    setState(current => ({
+      ...current,
+      orders: current.orders.map(order => order.id === orderId ? { ...order, ...cancelledOrder } : order),
+    }));
+    showToast('Request cancelled', 'fa-circle-xmark');
+  }
+
   // ── Courier: Accept Order ──────────────────────────────────────────────────
   async function handleAcceptOrder(orderId) {
     try {
@@ -840,6 +850,7 @@ export default function App() {
                 <RequestsPage
                   state={state}
                   onNavigate={handleNavigate}
+                  onCancel={handleCancelOrder}
                   onRefresh={loadRequests}
                 />
               )}

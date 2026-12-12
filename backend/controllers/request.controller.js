@@ -1,4 +1,4 @@
-import { advanceRunnerRequest, collectOwnRequestCod, createOwnRequest, getCustomerDeliveryPin, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue, verifyRunnerDeliveryPin } from '../services/request.service.js';
+import { advanceRunnerRequest, cancelOwnRequest, collectOwnRequestCod, createOwnRequest, getCustomerDeliveryPin, getOwnRequest, getOwnRequestPolicy, getRequestHistory, listOwnRequests, reportRequestIssue, verifyRunnerDeliveryPin } from '../services/request.service.js';
 import { validateCreateRequest, validateDeliveryPin, validateIssueReport, validateLifecycleAction, validateRequestId, validateRequestListQuery } from '../validators/request.validator.js';
 
 const validationError = (issue) => {
@@ -63,6 +63,20 @@ export const getRequest = async (req, res, next) => {
   }
   try {
     const request = await getOwnRequest(req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId);
+    return res.json({ data: request });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const postCancelRequest = async (req, res, next) => {
+  if (!validateRequestId(req.params.requestId)) {
+    return next(validationError({ field: 'requestId', message: 'Must be a valid request ID.' }));
+  }
+  try {
+    const request = await cancelOwnRequest(
+      req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId
+    );
     return res.json({ data: request });
   } catch (error) {
     return next(error);

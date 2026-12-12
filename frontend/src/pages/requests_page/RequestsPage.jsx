@@ -33,11 +33,33 @@ const STATUS_CLS = {
   cancelled:   'st-cancelled',
 };
 
-export default function RequestsPage({ state, onNavigate, onRefresh }) {
+export default function RequestsPage({ state, onNavigate, onCancel, onRefresh }) {
   const [tab, setTab] = useState('ongoing');
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+  const [cancelError, setCancelError] = useState(null);
   const orders = state.orders || [];
 
   const filtered = orders.filter(o => STATUS_GROUPS[tab]?.includes(o.status));
+
+  async function handleCancel(order) {
+    const feeWarning = order.status === 'accepted'
+      ? ' A ₱10 cancellation fee may apply after a courier accepts your request.'
+      : '';
+    if (!window.confirm(`Cancel this request? You can only cancel before the courier picks it up.${feeWarning}`)) return;
+
+    setCancellingOrderId(order.id);
+    setCancelError(null);
+    try {
+      await onCancel(order.id);
+    } catch (error) {
+      setCancelError({
+        orderId: order.id,
+        message: error.message || 'Could not cancel this request. Please try again.',
+      });
+    } finally {
+      setCancellingOrderId(null);
+    }
+  }
 
   return (
     <section className="page active" id="page-requests">
@@ -105,7 +127,27 @@ export default function RequestsPage({ state, onNavigate, onRefresh }) {
                     >
                       {tab === 'ongoing' ? 'Track' : 'View Journey'}
                     </button>
+                    {tab === 'ongoing' && ['awaiting_policy', 'finding', 'accepted'].includes(order.status) && (
+                      <button
+                        className="minibtn"
+                        type="button"
+                        disabled={cancellingOrderId === order.id}
+                        onClick={event => {
+                          event.stopPropagation();
+                          handleCancel(order);
+                        }}
+                      >
+                        {cancellingOrderId === order.id
+                          ? <><i className="fa-solid fa-spinner fa-spin" /> Cancelling</>
+                          : <><i className="fa-solid fa-xmark" /> Cancel</>}
+                      </button>
+                    )}
                   </div>
+                {cancelError?.orderId === order.id && (
+                  <span role="alert" style={{ gridColumn: '1 / -1', color: 'var(--danger)', fontSize: 12, fontWeight: 700 }}>
+                    {cancelError.message}
+                  </span>
+                )}
               </div>
             );
           })

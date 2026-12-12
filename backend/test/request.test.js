@@ -222,6 +222,50 @@ test('customer list and detail stay scoped to the verified caller', async () => 
   });
 });
 
+test('customer can cancel their own request and the result remains owner-scoped', async () => {
+  let cancelCall;
+  const app = createApp(testConfig(), { supabaseApi: {
+    async verifyAccessToken() { return { id: ownerId }; },
+    async cancelCustomerRequest(token, id) {
+      cancelCall = { token, id };
+      return rowFor({ status: 'cancelled' });
+    }
+  }});
+
+  await withServer(app, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/v1/requests/${requestId}/cancel`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer customer-token' }
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).data.status, 'cancelled');
+    assert.deepEqual(cancelCall, { token: 'customer-token', id: requestId });
+  });
+});
+
+test('cancellation rejects malformed IDs and unexpected storage ownership', async () => {
+  let calls = 0;
+  const app = createApp(testConfig(), { supabaseApi: {
+    async verifyAccessToken() { return { id: ownerId }; },
+    async cancelCustomerRequest() {
+      calls += 1;
+      return rowFor({ customer_id: otherId, status: 'cancelled' });
+    }
+  }});
+
+  await withServer(app, async (baseUrl) => {
+    const headers = { authorization: 'Bearer customer-token' };
+    const malformed = await fetch(`${baseUrl}/api/v1/requests/not-a-uuid/cancel`, { method: 'POST', headers });
+    assert.equal(malformed.status, 422);
+    assert.equal(calls, 0);
+
+    const wrongOwner = await fetch(`${baseUrl}/api/v1/requests/${requestId}/cancel`, { method: 'POST', headers });
+    assert.equal(wrongOwner.status, 503);
+    assert.equal((await wrongOwner.json()).error.code, 'SUPABASE_RESPONSE_INVALID');
+    assert.equal(calls, 1);
+  });
+});
+
 test('request rows returned by storage cannot leak across customers', async () => {
   const api = {
     async verifyAccessToken() { return { id: ownerId }; },
@@ -248,6 +292,21 @@ test('request REST adapter uses authenticated RPC for atomic request and event c
   assert.equal(call.url, 'https://project.example.test/rest/v1/rpc/create_customer_request');
   assert.equal(call.options.headers.Authorization, 'Bearer user-token');
   assert.deepEqual(JSON.parse(call.options.body), { p_category: 'food' });
+});
+
+test('request REST adapter uses the authenticated customer cancellation RPC', async () => {
+  let call;
+  const api = createSupabaseApi(loadConfig({
+    NODE_ENV: 'test', SUPABASE_URL: 'https://project.example.test', SUPABASE_PUBLISHABLE_KEY: 'publishable-key'
+  }), async (url, options) => {
+    call = { url, options };
+    return Response.json([rowFor({ status: 'cancelled' })], { status: 200 });
+  });
+  const response = await api.cancelCustomerRequest('user-token', requestId);
+  assert.equal(response.status, 'cancelled');
+  assert.equal(call.url, 'https://project.example.test/rest/v1/rpc/cancel_customer_request');
+  assert.equal(call.options.headers.Authorization, 'Bearer user-token');
+  assert.deepEqual(JSON.parse(call.options.body), { p_request_id: requestId });
 });
 
 test('maps a database policy gate to a stable 409 response', async () => {

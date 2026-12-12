@@ -180,6 +180,16 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
       return rows[0];
     },
 
+    async cancelCustomerRequest(token, requestId) {
+      const rows = await request('/rest/v1/rpc/cancel_customer_request', {
+        token, method: 'POST', body: { p_request_id: requestId }
+      });
+      if (!Array.isArray(rows) || !rows[0]) {
+        throw new SupabaseApiError('Supabase returned an invalid cancellation response.');
+      }
+      return rows[0];
+    },
+
     async recordCodCollection(token, requestId) {
       const row = await request('/rest/v1/rpc/record_cod_collection', {
         token, method: 'POST', body: { p_request_id: requestId }

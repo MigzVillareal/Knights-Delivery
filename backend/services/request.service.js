@@ -215,6 +215,14 @@ export const createOwnRequest = async (supabaseApi, userId, token, input) => {
   return toRequest(row);
 };
 
+export const cancelOwnRequest = async (supabaseApi, userId, token, requestId) => {
+  const row = await supabaseApi.cancelCustomerRequest(token, requestId);
+  if (row.customer_id !== userId || row.id !== requestId || row.status !== 'cancelled') {
+    throw makeError(503, 'SUPABASE_RESPONSE_INVALID', 'Unexpected cancellation response.');
+  }
+  return toRequest(row);
+};
+
 export const listOwnRequests = async (supabaseApi, userId, token, { limit, cursor }) => {
   const rows = await supabaseApi.listRequests(userId, token, { limit, cursor });
   if (rows.some((row) => row.customer_id !== userId)) {

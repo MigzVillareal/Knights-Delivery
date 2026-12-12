@@ -341,6 +341,11 @@ export async function createRequest({
   return normalized;
 }
 
+export async function cancelRequest(requestId) {
+  const response = await apiRequest(`/requests/${requestId}/cancel`, { method: 'POST' });
+  return normalizeRequest(response?.data || response);
+}
+
 /**
  * Fetch request lifecycle events/timeline
  */
