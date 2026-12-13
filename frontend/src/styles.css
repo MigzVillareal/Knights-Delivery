@@ -2299,7 +2299,7 @@ body.dark .role-btn.active {
 /* ---------- TABLE ---------- */
 .trow {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 1.1fr 1.1fr 1.2fr .8fr auto;
+  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
   gap: 14px;
   align-items: center;
   padding: 13px 10px;
@@ -2318,7 +2318,7 @@ body.dark .role-btn.active {
 
 .thead {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 1.1fr 1.1fr 1.2fr .8fr auto;
+  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
   gap: 14px;
   padding: 0 10px 10px;
   font-size: 11px;
@@ -4464,7 +4464,7 @@ body.dark .minibtn.primary {
 /* Table rows */
 .trow {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 1.1fr 1.1fr 1.2fr .8fr auto;
+  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
   gap: 14px;
   align-items: center;
   padding: 13px 10px;
@@ -4483,7 +4483,7 @@ body.dark .minibtn.primary {
 
 .thead {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 1.1fr 1.1fr 1.2fr .8fr auto;
+  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
   gap: 14px;
   padding: 0 10px 10px;
   font-size: 11px;
@@ -5195,13 +5195,14 @@ body.dark .navitem.active .navico {
   /* Tables */
   .trow,
   .thead {
-    grid-template-columns: minmax(0, 1.8fr) 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1.8fr) auto 1fr auto;
+    gap: 10px;
   }
 
-  .thead div:nth-child(4),
-  .trow div:nth-child(4),
-  .thead div:nth-child(5),
-  .trow div:nth-child(5) {
+  .thead > :nth-child(4),
+  .trow > :nth-child(4),
+  .thead > :nth-child(5),
+  .trow > :nth-child(5) {
     display: none;
   }
 }

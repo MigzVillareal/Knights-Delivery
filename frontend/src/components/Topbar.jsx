@@ -1,13 +1,13 @@
 // Responsive Topbar Header (Desktop topbar & Mobile app header)
 
 const PAGE_META = {
-  home:     { title: 'Home',           sub: 'Get it. Delivered on campus.' },
-  create:   { title: 'Create Request', sub: 'Tell us what you need.' },
-  requests: { title: 'My Requests',    sub: 'View all your orders.' },
-  activity: { title: 'Activity',       sub: 'Your delivery history.' },
-  tracking: { title: 'Live Tracking',  sub: 'Real-time order updates.' },
-  profile:  { title: 'Profile',        sub: 'Manage your account.' },
-  courier:  { title: 'Courier Portal', sub: 'Accept orders & earn.' },
+  home: { title: 'Home', sub: 'Get it. Delivered on campus.' },
+  create: { title: 'Create Request', sub: 'Tell us what you need.' },
+  requests: { title: 'My Requests', sub: 'View all your orders.' },
+  activity: { title: 'Activity', sub: 'Your delivery history.' },
+  tracking: { title: 'Live Tracking', sub: 'Real-time order updates.' },
+  profile: { title: 'Profile', sub: 'Manage your account.' },
+  courier: { title: 'Courier Portal', sub: 'Accept orders & earn.' },
 };
 
 export default function Topbar({
