@@ -834,6 +834,7 @@ function AuthenticatedApp() {
                   onUpdate={handleUpdateCourier}
                   onAccept={handleAcceptOrder}
                   onAdvance={handleAdvanceDelivery}
+                  onVerifyPin={handleVerifyDeliveryPin}
                   onNavigate={handleNavigate}
                   onRefreshQueue={loadCourierQueue}
                 />
