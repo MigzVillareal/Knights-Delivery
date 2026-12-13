@@ -121,7 +121,7 @@ export default function RequestsPage({ state, onNavigate, onCancel, onRefresh })
                 <span className="rdate">{order.time}</span>
                   <div className="row-actions">
                     <button
-                      className={`minibtn${tab === 'ongoing' ? ' primary' : ''}`}
+                      className="minibtn primary"
                       type="button"
                       onClick={e => { e.stopPropagation(); onNavigate('tracking', order.id); }}
                     >
