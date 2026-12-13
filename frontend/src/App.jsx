@@ -42,6 +42,74 @@ import NotifsDrawer from './components/NotifsDrawer.jsx';
 
 const SESSION_STORAGE_KEY = 'knights_delivery_session';
 
+const READ_NOTIFS_KEY = 'knights_read_notifs';
+
+function getReadNotifIds() {
+  try {
+    const raw = localStorage.getItem(READ_NOTIFS_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadNotifIds(ids) {
+  try {
+    localStorage.setItem(READ_NOTIFS_KEY, JSON.stringify(Array.from(ids).slice(-100)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function buildOrderNotifications(orders = []) {
+  const readIds = getReadNotifIds();
+  return (Array.isArray(orders) ? orders : [])
+    .filter(o => o && o.id)
+    .slice(0, 20)
+    .map(order => {
+      const shortId = order.shortId || formatOrderId(order.id);
+      const itemText = order.items || 'your order';
+      const courierName = order.courierName || order.runnerName || 'A Knight Courier';
+      const notifId = `${order.id}:${order.status}`;
+
+      let type = 'order';
+      let title = `Order ${shortId} updated`;
+      let body = itemText;
+
+      if (order.status === 'delivered' || order.status === 'completed') {
+        type = 'ok';
+        title = `Order ${shortId} delivered`;
+        body = `${itemText} was delivered to ${order.dropoff || 'your drop-off'}.`;
+      } else if (order.status === 'cancelled') {
+        type = 'cancel';
+        title = `Order ${shortId} cancelled`;
+        body = `${itemText} was cancelled.`;
+      } else if (order.status === 'in_progress' || order.status === 'picked' || order.status === 'on_way' || order.status === 'arriving') {
+        type = 'order';
+        title = `Order ${shortId} is on the way`;
+        body = `${courierName} picked up ${itemText} and is heading to ${order.dropoff || 'drop-off'}.`;
+      } else if (order.status === 'accepted') {
+        type = 'order';
+        title = `Order ${shortId} accepted`;
+        body = `${courierName} accepted your order and is heading to ${order.pickup || 'pickup'}.`;
+      } else {
+        type = 'order';
+        title = `Order ${shortId} posted`;
+        body = `Finding a courier for ${itemText}.`;
+      }
+
+      return {
+        id: notifId,
+        orderId: order.id,
+        type,
+        title,
+        body,
+        time: order.time || 'Just now',
+        read: readIds.has(notifId),
+      };
+    });
+}
+
 function getInitialState() {
   const base = DEFAULT_STATE();
   const token = getStoredToken();
@@ -355,7 +423,13 @@ function AuthenticatedApp() {
     setState(s => ({ ...s, loadingRequests: true, requestsError: null }));
     try {
       const orders = await fetchRequests();
-      setState(s => ({ ...s, orders: Array.isArray(orders) ? orders : [], loadingRequests: false }));
+      const nextOrders = Array.isArray(orders) ? orders : [];
+      setState(s => ({
+        ...s,
+        orders: nextOrders,
+        notifs: buildOrderNotifications(nextOrders),
+        loadingRequests: false,
+      }));
     } catch (err) {
       setState(s => ({
         ...s,
@@ -567,17 +641,7 @@ function AuthenticatedApp() {
           orders: updatedOrders,
           availableOrders: (s.availableOrders || []).filter(o => !updatedMyIds.has(o?.id)),
           loadingRequests: false,
-          notifs: [
-            {
-              id: Date.now(),
-              type: 'order',
-              title: `Request ${created.shortId || formatOrderId(created.id)} posted`,
-              body: `Looking for a courier to deliver ${orderData.items.slice(0, 30)}...`,
-              time: 'Just now',
-              read: false,
-            },
-            ...(s.notifs || []),
-          ],
+          notifs: buildOrderNotifications(updatedOrders),
         };
       });
 
@@ -712,8 +776,28 @@ function AuthenticatedApp() {
 
   // ── Notifications ──────────────────────────────────────────────────────────
   function handleMarkAllNotifsRead() {
-    setState(s => ({ ...s, notifs: (s.notifs || []).map(n => ({ ...n, read: true })) }));
+    setState(s => {
+      const readIds = getReadNotifIds();
+      (s.notifs || []).forEach(n => readIds.add(n.id));
+      saveReadNotifIds(readIds);
+      return { ...s, notifs: (s.notifs || []).map(n => ({ ...n, read: true })) };
+    });
     showToast('All notifications marked as read', 'fa-check-double');
+  }
+
+  function handleSelectNotif(notif) {
+    if (!notif) return;
+    const readIds = getReadNotifIds();
+    readIds.add(notif.id);
+    saveReadNotifIds(readIds);
+    setState(s => ({
+      ...s,
+      trackingOrderId: notif.orderId || s.trackingOrderId,
+      notifs: (s.notifs || []).map(n => n.id === notif.id ? { ...n, read: true } : n),
+    }));
+    if (notif.orderId) {
+      setPage('tracking');
+    }
   }
 
   function handleAdminLogin(session) {
@@ -854,6 +938,7 @@ function AuthenticatedApp() {
             onClose={() => setNotifsOpen(false)}
             notifs={state.notifs}
             onMarkAllRead={handleMarkAllNotifsRead}
+            onSelectNotif={handleSelectNotif}
           />
         </div>
       )}
