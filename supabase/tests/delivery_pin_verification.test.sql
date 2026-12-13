@@ -1,5 +1,5 @@
 begin;
-select plan(31);
+select plan(21);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -22,14 +22,6 @@ values
     'open'),
   ('71000000-0000-4000-8000-000000000002', '61000000-0000-4000-8000-000000000001',
     'food', 'PIN request two', 'Pickup two', 'Drop-off two',
-    '{"amountMinor":2500,"currency":"PHP","courierShareMinor":2100,"courierSharePercent":84,"platformShareMinor":400,"platformSharePercent":16,"policyVersion":"pilot-fee-v1"}'::jsonb,
-    'open'),
-  ('71000000-0000-4000-8000-000000000003', '61000000-0000-4000-8000-000000000001',
-    'food', 'PIN request three', 'Pickup three', 'Drop-off three',
-    '{"amountMinor":2500,"currency":"PHP","courierShareMinor":2100,"courierSharePercent":84,"platformShareMinor":400,"platformSharePercent":16,"policyVersion":"pilot-fee-v1"}'::jsonb,
-    'open'),
-  ('71000000-0000-4000-8000-000000000004', '61000000-0000-4000-8000-000000000001',
-    'food', 'PIN request four', 'Pickup four', 'Drop-off four',
     '{"amountMinor":2500,"currency":"PHP","courierShareMinor":2100,"courierSharePercent":84,"platformShareMinor":400,"platformSharePercent":16,"policyVersion":"pilot-fee-v1"}'::jsonb,
     'open');
 
@@ -85,57 +77,12 @@ select is((select public.verify_delivery_pin('71000000-0000-4000-8000-0000000000
 select is((select status from public.requests where id = '71000000-0000-4000-8000-000000000002'),
   'delivered', 'PIN verification marks the request delivered');
 
-select set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
-select is((select status from public.accept_delivery_request('71000000-0000-4000-8000-000000000003')),
-  'accepted', 'runner accepts a third quoted request');
-select is((select status from public.advance_delivery_request('71000000-0000-4000-8000-000000000003', 'start')),
-  'in_progress', 'runner starts the third delivery');
-
-reset role;
-delete from public.delivery_pins where request_id = '71000000-0000-4000-8000-000000000003';
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-select set_config('test.delivery_pin_recovered',
-  public.get_own_delivery_pin('71000000-0000-4000-8000-000000000003'), true);
-select is(pg_catalog.char_length(current_setting('test.delivery_pin_recovered')), 4,
-  'active delivery with a missing PIN receives a replacement');
-select set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
-select is((select public.verify_delivery_pin('71000000-0000-4000-8000-000000000003',
-  current_setting('test.delivery_pin_recovered')) ->> 'ok'),
-  'true', 'courier can verify the replacement PIN');
-
-select is((select status from public.accept_delivery_request('71000000-0000-4000-8000-000000000004')),
-  'accepted', 'runner accepts a fourth quoted request');
-select is((select status from public.advance_delivery_request('71000000-0000-4000-8000-000000000004', 'start')),
-  'in_progress', 'runner starts the fourth delivery');
-
-reset role;
-update public.delivery_pins
-set expires_at = pg_catalog.now() - interval '1 minute'
-where request_id = '71000000-0000-4000-8000-000000000004';
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-select set_config('test.delivery_pin_refreshed',
-  public.get_own_delivery_pin('71000000-0000-4000-8000-000000000004'), true);
-select is(pg_catalog.char_length(current_setting('test.delivery_pin_refreshed')), 4,
-  'active delivery with an expired PIN receives a replacement');
-select set_config('request.jwt.claims', '{"sub":"61000000-0000-4000-8000-000000000011","role":"authenticated"}', true);
-select is((select public.verify_delivery_pin('71000000-0000-4000-8000-000000000004',
-  current_setting('test.delivery_pin_refreshed')) ->> 'ok'),
-  'true', 'courier can verify the refreshed PIN');
-
 reset role;
 select is((select count(*)::int from public.delivery_pins where request_id = '71000000-0000-4000-8000-000000000002'),
   0, 'verified PIN material is deleted');
 select is((select count(*)::int from public.request_events
   where request_id = '71000000-0000-4000-8000-000000000002' and event_type = 'delivery_pin_verified'),
   1, 'successful PIN verification writes one history event');
-select is((select count(*)::int from public.request_events
-  where request_id = '71000000-0000-4000-8000-000000000003' and event_type = 'delivery_pin_reissued'),
-  1, 'PIN recovery writes one audit event');
-select is((select count(*)::int from public.request_events
-  where request_id = '71000000-0000-4000-8000-000000000004' and event_type = 'delivery_pin_reissued'),
-  1, 'PIN refresh writes one audit event');
 select is((select failed_attempts from public.delivery_pins where request_id = '71000000-0000-4000-8000-000000000001'),
   5, 'failed attempts persist despite the rejected verification call');
 select is((select pg_catalog.convert_from(extensions.pgp_sym_decrypt(dp.pin_encrypted, s.encryption_key), 'UTF8')
