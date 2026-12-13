@@ -52,7 +52,7 @@ const MENU_PRICE_LOOKUP = (() => {
   return { byRestaurant, globalPrices };
 })();
 
-function computeMenuSubtotal(itemsText, pickupAddress = '') {
+export function computeMenuSubtotal(itemsText, pickupAddress = '') {
   if (!itemsText || typeof itemsText !== 'string') return 0;
   const rMap = pickupAddress
     ? MENU_PRICE_LOOKUP.byRestaurant.get(String(pickupAddress).trim().toLowerCase())
