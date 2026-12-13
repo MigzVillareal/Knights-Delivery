@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { login as apiLogin } from '../../api/auth.js';
+import { fetchOperationsSummary } from '../../api/operations.js';
 import { setStoredToken, clearStoredToken } from '../../api/client.js';
 import './AdminPage.css';
 
@@ -56,6 +57,15 @@ export default function AdminLoginPage({ onLoginSuccess, onBackToApp }) {
         throw new Error('Authentication service is not configured in this environment.');
       }
       setStoredToken(result.access_token);
+      try {
+        await fetchOperationsSummary();
+      } catch (authzErr) {
+        clearStoredToken();
+        if (authzErr?.status === 403) {
+          throw new Error('Access denied. Only admin accounts can sign in here.');
+        }
+        throw new Error('Unable to verify admin access. Please try again.');
+      }
       onLoginSuccess({
         username: result?.user?.email || email,
         role: 'Operations Admin',

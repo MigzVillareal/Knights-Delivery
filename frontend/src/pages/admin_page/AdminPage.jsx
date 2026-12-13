@@ -37,7 +37,7 @@ function formatPhpMinor(minor) {
 }
 
 function getOrderPricing(order) {
-  const feeMinor = Number(order?.quote?.amountMinor ?? FIXED_DELIVERY_FEE * 100);
+  const feeMinor = FIXED_DELIVERY_FEE * 100;
   const estimateMinor = Number(order?.customerEstimateMinor ?? 0);
   if (estimateMinor > feeMinor) {
     return { totalMinor: estimateMinor, itemMinor: estimateMinor - feeMinor, feeMinor };
@@ -160,8 +160,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
         customer: o.customer,
         courier: o.courier,
         amountMinor: pricing.totalMinor,
-        courierShareMinor: o.quote?.courierShareMinor ?? pricing.feeMinor,
-        platformShareMinor: o.quote?.platformShareMinor ?? 0,
+        courierShareMinor: pricing.feeMinor,
+        platformShareMinor: 0,
         status: isDelivered ? 'collected' : 'pending',
       });
     });
@@ -383,7 +383,9 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                     <th>Order</th>
                     <th>Customer Info</th>
                     <th>Rider Info</th>
-                    <th>Total / Fee</th>
+                    <th>Order Price</th>
+                    <th>Delivery Fee</th>
+                    <th>Total</th>
                     <th>Status</th>
                     <th>Created</th>
                   </tr>
@@ -391,14 +393,14 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
                         <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
                         Loading orders from backend...
                       </td>
                     </tr>
                   ) : filteredOrders.length === 0 ? (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                      <td colSpan={8} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
                         No orders found.
                       </td>
                     </tr>
@@ -437,12 +439,13 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                             )}
                           </td>
                           <td>
+                            <b>{pricing.itemMinor > 0 ? formatPhpMinor(pricing.itemMinor) : '—'}</b>
+                          </td>
+                          <td>
+                            <b>{formatPhpMinor(pricing.feeMinor)}</b>
+                          </td>
+                          <td>
                             <b>{formatPhpMinor(pricing.totalMinor)}</b>
-                            <span className="admin-subtext">
-                              {pricing.itemMinor > 0
-                                ? `${formatPhpMinor(pricing.itemMinor)} order + ${formatPhpMinor(pricing.feeMinor)} fee`
-                                : `${formatPhpMinor(pricing.feeMinor)} delivery fee`}
-                            </span>
                           </td>
                           <td>
                             <span className={`status ${st.cls}`}>{st.label}</span>
