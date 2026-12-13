@@ -20,6 +20,7 @@ import {
   fetchAssignedQueue,
   acceptRequest,
   updateLifecycle,
+  verifyDeliveryPin,
 } from './api/runner.js';
 
 // Modular Page Components
@@ -746,6 +747,52 @@ function AuthenticatedApp() {
     } catch (err) {
       showToast(err.message || 'Could not update delivery stage.', 'fa-triangle-exclamation');
     }
+  }
+
+  // ── Courier: Verify Delivery PIN ──────────────────────────────────────────
+  async function handleVerifyDeliveryPin(orderId, pin) {
+    const updated = await verifyDeliveryPin(orderId, pin);
+    const cached = getCachedOrder(orderId);
+    const resolvedStudent = (updated?.student && updated.student !== 'Student')
+      ? updated.student
+      : (cached?.customerName || 'Student');
+    const resolvedPhone = updated?.phone || cached?.customerPhone || '';
+    const resolvedItems = (updated?.items && !updated.items.startsWith('Request in '))
+      ? updated.items
+      : (cached?.items || updated?.items);
+    const resolvedTitle = (updated?.title && !updated.title.startsWith('Request in '))
+      ? updated.title
+      : (cached?.title || resolvedItems);
+
+    const resolved = {
+      ...updated,
+      student: resolvedStudent,
+      phone: resolvedPhone,
+      items: resolvedItems,
+      title: resolvedTitle,
+    };
+
+    cacheOrderDetails(orderId, {
+      status: 'delivered',
+      stage: 5,
+    });
+
+    setState(s => {
+      const earned = Number(resolved?.fee) || 20;
+      return {
+        ...s,
+        orders: (s.orders || []).map(o => o.id === orderId ? resolved : o),
+        availableOrders: (s.availableOrders || []).map(o => o.id === orderId ? resolved : o),
+        courierTrips: (s.courierTrips || 0) + 1,
+        courierEarnings: (s.courierEarnings || 0) + earned,
+        courierTripsLog: [resolved, ...(s.courierTripsLog || [])],
+        activeCourierOrderId: s.activeCourierOrderId === orderId ? null : s.activeCourierOrderId,
+        courierSubTab: 'earnings',
+      };
+    });
+
+    showToast('Delivery completed! Great work 🎉', 'fa-circle-check');
+    handleNavigate('courier', 'earnings');
   }
 
   // ── Courier: Generic patch (toggle online, etc.) ───────────────────────────
