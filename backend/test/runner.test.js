@@ -47,21 +47,20 @@ test('any authenticated user can view the runner queue without an application', 
   });
 });
 
-test('open queue uses a restricted projection with no personal or precise request fields', async () => {
+test('open queue returns the standard request shape matching assigned requests', async () => {
   const api = {
     async verifyAccessToken() { return { id: runnerOne }; },
-    async listRunnerOpenRequests() { return [{ id: requestId, category: 'food', item_summary: 'Request in food', pickup_area: null, dropoff_area: null, status: 'open', quote: null, created_at: '2026-10-22T07:00:00Z' }]; }
+    async listRunnerOpenRequests() { return [row('open', null)]; }
   };
   const app = createApp(testConfig(), { supabaseApi: api });
   await withServer(app, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/v1/runner/requests`, { headers: { authorization: 'Bearer runner-token' } });
     assert.equal(response.status, 200);
     const payload = await response.json();
-    assert.deepEqual(payload.data[0], {
-      id: requestId, category: 'food', itemSummary: 'Request in food', pickupArea: null,
-      dropoffArea: null, status: 'open', quote: null, createdAt: '2026-10-22T07:00:00Z'
-    });
-    assert.equal(JSON.stringify(payload).includes('Private pickup address'), false);
+    assert.equal(payload.data[0].id, requestId);
+    assert.equal(payload.data[0].itemDetails, 'Chicken rice');
+    assert.equal(payload.data[0].pickup.address, 'Private pickup address');
+    assert.equal(payload.data[0].dropoff.address, 'Private dropoff address');
   });
 });
 

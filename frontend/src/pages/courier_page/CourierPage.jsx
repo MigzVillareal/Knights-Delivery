@@ -14,8 +14,8 @@ function getOrderDescription(order) {
 
 export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVerifyPin, onNavigate, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
-  const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [], activeCourierOrderId } = state;
-  const [handoffOpen, setHandoffOpen] = useState(false);
+  const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [] } = state;
+  const [handoffOrderId, setHandoffOrderId] = useState(null);
 
   const courierUser = state.user || {};
   const courierName = courierUser.fullName || courierUser.first || 'Knight Courier';
@@ -49,18 +49,15 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
     }
   }
 
-  const activeOrder = activeCourierOrderId
-    ? availableOrders.find(o => o?.id === activeCourierOrderId)
-    : null;
+  const ACTIVE_COURIER_STATUSES = ['accepted', 'picked', 'in_progress', 'on_way', 'arriving'];
+  const activeOrders = (availableOrders || []).filter(o => o && ACTIVE_COURIER_STATUSES.includes(o.status));
+  const handoffOrder = handoffOrderId ? activeOrders.find(o => o.id === handoffOrderId) || null : null;
 
   useEffect(() => {
-    setHandoffOpen(false);
-  }, [activeOrder?.id]);
-
-  const courierStage = {
-    accepted: { label: 'Courier heading to pick up the order', detail: `Pickup location: ${activeOrder?.pickup || 'Not specified'}` },
-    in_progress: { label: 'Order picked up · heading to drop-off', detail: `Drop-off location: ${activeOrder?.dropoff || 'Not specified'}` },
-  }[activeOrder?.status] || null;
+    if (handoffOrderId && !activeOrders.some(o => o.id === handoffOrderId)) {
+      setHandoffOrderId(null);
+    }
+  }, [handoffOrderId, activeOrders]);
 
   const myOrderIds = new Set((state.orders || []).map(o => o?.id));
   const openOrders = (availableOrders || []).filter(o => {
@@ -126,7 +123,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
         </button>
         <button className={`courier-tab${subTab === 'active' ? ' active' : ''}`} onClick={() => onNavigate('courier', 'active')} type="button">
           <i className="fa-solid fa-person-running" /> Active Delivery
-          {activeOrder && <span className="c-badge">1</span>}
+          {activeOrders.length > 0 && <span className="c-badge">{activeOrders.length}</span>}
         </button>
         <button className={`courier-tab${subTab === 'earnings' ? ' active' : ''}`} onClick={() => onNavigate('courier', 'earnings')} type="button">
           <i className="fa-solid fa-receipt" /> Earnings &amp; History
@@ -187,22 +184,27 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
               openOrders.map(order => {
                 const cat = CATS[order.cat] || CATS.food;
                 const fee = order.fee === null || order.fee === undefined ? null : Number(order.fee);
-                const tip = Number(order.tip) || 0;
+                const itemTotal = Number(order.itemTotal) || 0;
+                const totalAmount = order.totalAmount ? Number(order.totalAmount) : (fee === null ? null : fee + itemTotal);
                 return (
                   <div key={order.id} className="order-accept-card">
                     <div className="order-card-header">
                       <div>
-                        <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.5px' }}>{order.shortId || formatOrderId(order.id)} · {order.time}</span>
-                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--ink)', marginTop: 2 }}>{getOrderDescription(order)}</h3>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.5px' }}>{order.shortId || formatOrderId(order.id)} · {order.time}</span>
+                          <span className={`badge b-${cat.cls}`}>
+                            <i className={cat.icon} />
+                            {cat.drinksIcon && <i className={cat.drinksIcon} />}
+                            {cat.name}
+                          </span>
+                        </div>
+                        <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--ink)', marginTop: 4 }}>{getOrderDescription(order)}</h3>
                       </div>
                       <div className="order-payout">
-                        {fee === null ? (
+                        {totalAmount === null ? (
                           <span className="earn-breakdown">Payout not configured</span>
                         ) : (
-                          <>
-                            <span className="earn-val">₱{fee + tip}</span>
-                            <span className="earn-breakdown">₱{fee} + ₱{tip} tip</span>
-                          </>
+                          <span className="earn-val">₱{totalAmount}</span>
                         )}
                       </div>
                     </div>
@@ -242,89 +244,102 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
       {/* Active delivery panel */}
       {subTab === 'active' && (
         <div id="cpanel-active">
-          {!activeOrder ? (
+          {activeOrders.length === 0 ? (
             <div className="emptydesk">
               <div className="esi"><i className="fa-solid fa-person-running" /></div>
               <h3>No active delivery</h3>
               <p>Accept an available order to start a delivery run.</p>
             </div>
           ) : (
-            <div style={{ background: 'var(--surface)', borderRadius: 24, border: '2px solid var(--navy-soft)', boxShadow: 'var(--shadow-card)', padding: 24, marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18, paddingBottom: 16, borderBottom: '1.5px solid var(--line)' }}>
-                <div>
-                  <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 800 }}>{activeOrder.shortId || formatOrderId(activeOrder.id)} · ACTIVE</span>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--ink)', marginTop: 2 }}>{getOrderDescription(activeOrder)}</h2>
-                </div>
-                <div className="order-payout">
-                  {activeOrder.fee === null || activeOrder.fee === undefined ? (
-                    <span className="earn-breakdown">Payout not configured</span>
-                  ) : (
-                    <>
-                      <span className="earn-val">₱{Number(activeOrder.fee) + (Number(activeOrder.tip) || 0)}</span>
-                      <span className="earn-breakdown">Estimate only · payout rules not configured</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div style={{ background: 'var(--bg-soft)', borderRadius: 18, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <b style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>{activeOrder.student || 'Student'}</b>
-                  <small style={{ display: 'block', color: 'var(--muted)', fontWeight: 700 }}>{activeOrder.phone || 'No phone provided'}</small>
-                </div>
-              </div>
-              <div className="route-container">
-                <div className="route-step">
-                  <span className="route-dot pickup"><i className="fa-solid fa-circle-dot" style={{ fontSize: 7 }} /></span>
-                  <small>Pickup</small><b>{activeOrder.pickup}</b>
-                </div>
-                <div className="route-step">
-                  <span className="route-dot drop"><i className="fa-solid fa-location-dot" style={{ fontSize: 8 }} /></span>
-                  <small>Drop-off</small><b>{activeOrder.dropoff}</b>
-                </div>
-              </div>
-              {activeOrder.notes && (
-                <div style={{ background: 'var(--yellow-pale)', borderRadius: 14, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: 'var(--yellow-ink)', fontWeight: 700 }}>
-                  <i className="fa-solid fa-note-sticky" /> {activeOrder.notes}
-                </div>
-              )}
-              <div>
-                {courierStage && (
-                  <div className="courier-stage-banner" aria-live="polite">
-                    <i className={`fa-solid ${activeOrder.status === 'in_progress' ? 'fa-box' : 'fa-person-running'}`} />
+            activeOrders.map(activeOrder => {
+              const activeCat = CATS[activeOrder.cat] || CATS.food;
+              const courierStage = {
+                accepted: { label: 'Courier heading to pick up the order', detail: `Pickup location: ${activeOrder.pickup || 'Not specified'}` },
+                in_progress: { label: 'Order picked up · heading to drop-off', detail: `Drop-off location: ${activeOrder.dropoff || 'Not specified'}` },
+              }[activeOrder.status] || null;
+              return (
+                <div key={activeOrder.id} style={{ background: 'var(--surface)', borderRadius: 24, border: '2px solid var(--navy-soft)', boxShadow: 'var(--shadow-card)', padding: 24, marginBottom: 20 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18, paddingBottom: 16, borderBottom: '1.5px solid var(--line)' }}>
                     <div>
-                      <b>{courierStage.label}</b>
-                      <small>{courierStage.detail}</small>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 800 }}>{activeOrder.shortId || formatOrderId(activeOrder.id)} · ACTIVE</span>
+                        <span className={`badge b-${activeCat.cls}`}>
+                          <i className={activeCat.icon} />
+                          {activeCat.drinksIcon && <i className={activeCat.drinksIcon} />}
+                          {activeCat.name}
+                        </span>
+                      </div>
+                      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--ink)', marginTop: 4 }}>{getOrderDescription(activeOrder)}</h2>
+                    </div>
+                    <div className="order-payout">
+                      {activeOrder.fee === null || activeOrder.fee === undefined ? (
+                        <span className="earn-breakdown">Payout not configured</span>
+                      ) : (
+                        <span className="earn-val">₱{activeOrder.totalAmount || activeOrder.fee}</span>
+                      )}
                     </div>
                   </div>
-                )}
-                {activeOrder.status === 'accepted' ? (
-                  <button
-                    className="btn btn-primary"
-                    type="button"
-                    onClick={() => onAdvance && onAdvance(activeOrder.id, 'start')}
-                    style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-                  >
-                    <i className="fa-solid fa-box" /> Mark picked up &amp; start delivery
-                  </button>
-                ) : (
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  onClick={() => setHandoffOpen(true)}
-                  disabled={!onVerifyPin}
-                  style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-                >
-                  <i className="fa-solid fa-shield-halved" /> Confirm handoff
-                </button>
-                )}
-              </div>
-            </div>
+                  <div style={{ background: 'var(--bg-soft)', borderRadius: 18, padding: '12px 16px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ flex: 1 }}>
+                      <b style={{ fontFamily: 'var(--font-display)', color: 'var(--ink)' }}>{activeOrder.student || 'Student'}</b>
+                      <small style={{ display: 'block', color: 'var(--muted)', fontWeight: 700 }}>{activeOrder.phone || 'No phone provided'}</small>
+                    </div>
+                  </div>
+                  <div className="route-container">
+                    <div className="route-step">
+                      <span className="route-dot pickup"><i className="fa-solid fa-circle-dot" style={{ fontSize: 7 }} /></span>
+                      <small>Pickup</small><b>{activeOrder.pickup}</b>
+                    </div>
+                    <div className="route-step">
+                      <span className="route-dot drop"><i className="fa-solid fa-location-dot" style={{ fontSize: 8 }} /></span>
+                      <small>Drop-off</small><b>{activeOrder.dropoff}</b>
+                    </div>
+                  </div>
+                  {activeOrder.notes && (
+                    <div style={{ background: 'var(--yellow-pale)', borderRadius: 14, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: 'var(--yellow-ink)', fontWeight: 700 }}>
+                      <i className="fa-solid fa-note-sticky" /> {activeOrder.notes}
+                    </div>
+                  )}
+                  <div>
+                    {courierStage && (
+                      <div className="courier-stage-banner" aria-live="polite">
+                        <i className={`fa-solid ${activeOrder.status === 'in_progress' ? 'fa-box' : 'fa-person-running'}`} />
+                        <div>
+                          <b>{courierStage.label}</b>
+                          <small>{courierStage.detail}</small>
+                        </div>
+                      </div>
+                    )}
+                    {activeOrder.status === 'accepted' ? (
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        onClick={() => onAdvance && onAdvance(activeOrder.id, 'start')}
+                        style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                      >
+                        <i className="fa-solid fa-box" /> Mark picked up &amp; start delivery
+                      </button>
+                    ) : (
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        onClick={() => setHandoffOrderId(activeOrder.id)}
+                        disabled={!onVerifyPin}
+                        style={{ width: '100%', borderRadius: 14, fontSize: 14, padding: '12px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                      >
+                        <i className="fa-solid fa-shield-halved" /> Confirm handoff
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           )}
 
-          {handoffOpen && activeOrder && onVerifyPin && (
+          {handoffOrder && onVerifyPin && (
             <ConfirmHandoffModal
-              order={activeOrder}
-              onClose={() => setHandoffOpen(false)}
+              order={handoffOrder}
+              onClose={() => setHandoffOrderId(null)}
               onVerify={onVerifyPin}
             />
           )}
@@ -360,11 +375,6 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15 }}>
                           ₱{trip.fee}
                         </span>
-                        {trip.tip > 0 && (
-                          <span style={{ background: 'var(--yellow-pale)', color: 'var(--yellow-ink)', fontSize: 11, fontWeight: 800, borderRadius: 999, padding: '2px 8px' }}>
-                            +₱{trip.tip} tip
-                          </span>
-                        )}
                       </div>
                     </div>
                   );

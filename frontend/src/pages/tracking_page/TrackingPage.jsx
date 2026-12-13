@@ -21,14 +21,15 @@ export default function TrackingPage({ state, onSelectOrder }) {
   }
 
   const cat = CATS[activeOrder.cat];
-  const isDelivered = activeOrder.status === 'delivered' || activeOrder.status === 'completed' || (activeOrder.stage !== undefined && activeOrder.stage >= 5);
-  const stageIdx = isDelivered ? 5 : (activeOrder.stage ?? 0);
+  const isCancelled = activeOrder.status === 'cancelled';
+  const isDelivered = !isCancelled && (activeOrder.status === 'delivered' || activeOrder.status === 'completed' || (activeOrder.stage !== undefined && activeOrder.stage >= 5));
+  const stageIdx = isDelivered ? 5 : isCancelled ? 0 : (activeOrder.stage ?? 0);
 
   const courierAssigned = Boolean(activeOrder.runnerId || activeOrder.courierName || stageIdx > 0);
-  const showDeliveryPin = !isDelivered
+  const showDeliveryPin = !isCancelled && !isDelivered
     && ['accepted', 'picked', 'in_progress', 'on_way', 'arriving'].includes(activeOrder.status);
   const realCourierName = activeOrder.courierName || activeOrder.runnerName || null;
-  const displayCourierName = realCourierName || (courierAssigned ? 'A Knight Courier' : 'Finding a Courier...');
+  const displayCourierName = realCourierName || (courierAssigned ? 'A Knight Courier' : isCancelled ? 'No courier assigned' : 'Finding a Courier...');
   const courierInitials = realCourierName
     ? (realCourierName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'KC')
     : 'KC';
@@ -41,7 +42,8 @@ export default function TrackingPage({ state, onSelectOrder }) {
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 10, marginBottom: 14 }}>
           {orders.map(o => {
             const isSel = o.id === activeOrder.id;
-            const oDelivered = o.status === 'delivered' || o.status === 'completed';
+            const oCancelled = o.status === 'cancelled';
+            const oDelivered = !oCancelled && (o.status === 'delivered' || o.status === 'completed');
             return (
               <button
                 key={o.id}
@@ -64,7 +66,7 @@ export default function TrackingPage({ state, onSelectOrder }) {
               >
                 <span>{o.shortId || formatOrderId(o.id)}</span>
                 <span style={{ fontSize: 11, opacity: isSel ? 0.9 : 0.65 }}>
-                  {oDelivered ? '✓ Delivered' : '• Live'}
+                  {oCancelled ? '✕ Cancelled' : oDelivered ? '✓ Delivered' : '• Live'}
                 </span>
               </button>
             );
@@ -77,7 +79,12 @@ export default function TrackingPage({ state, onSelectOrder }) {
           <div className="trackcard" id="tr-hero">
             <div className="tk-top">
               <b>{activeOrder.shortId || formatOrderId(activeOrder.id)} · {cat?.name}</b>
-              {isDelivered ? (
+              {isCancelled ? (
+                <span className="livechip" style={{ background: '#fee2e2', color: '#b91c1c' }}>
+                  <i className="fa-solid fa-circle-xmark" style={{ fontSize: 10, marginRight: 4 }} />
+                  CANCELLED
+                </span>
+              ) : isDelivered ? (
                 <span className="livechip" style={{ background: '#dcfce7', color: '#166534' }}>
                   <i className="fa-solid fa-check" style={{ fontSize: 10, marginRight: 4 }} />
                   DELIVERED
@@ -89,9 +96,13 @@ export default function TrackingPage({ state, onSelectOrder }) {
                 </span>
               )}
             </div>
-            <div className="tk-eta">{isDelivered ? 'Delivered' : (STAGES[stageIdx]?.label || 'Finding a courier')}</div>
+            <div className="tk-eta">
+              {isCancelled ? 'Cancelled' : isDelivered ? 'Delivered' : (STAGES[stageIdx]?.label || 'Finding a courier')}
+            </div>
             <p className="tk-sub">
-              {isDelivered
+              {isCancelled
+                ? `Order to ${activeOrder.dropoff} has been cancelled`
+                : isDelivered
                 ? `Successfully delivered to ${activeOrder.dropoff}`
                 : stageIdx >= 4
                 ? `Your order is on its way to ${activeOrder.dropoff}`
@@ -100,7 +111,7 @@ export default function TrackingPage({ state, onSelectOrder }) {
                 : `Delivering to ${activeOrder.dropoff}`}
             </p>
             <div className="progress">
-              <i style={{ width: isDelivered ? '100%' : `${((stageIdx + 1) / STAGES.length) * 100}%` }} />
+              <i style={{ width: isCancelled ? '0%' : isDelivered ? '100%' : `${((stageIdx + 1) / STAGES.length) * 100}%` }} />
             </div>
           </div>
 
@@ -114,7 +125,12 @@ export default function TrackingPage({ state, onSelectOrder }) {
           <div className="panel" style={{ marginBottom: 18 }}>
             <div className="jhead">
               <h2>Live journey</h2>
-              {isDelivered ? (
+              {isCancelled ? (
+                <span className="livechip" id="tr-livechip" style={{ background: '#fee2e2', color: '#b91c1c' }}>
+                  <i className="fa-solid fa-circle-xmark" style={{ fontSize: 10, marginRight: 4 }} />
+                  CANCELLED
+                </span>
+              ) : isDelivered ? (
                 <span className="livechip" id="tr-livechip" style={{ background: '#dcfce7', color: '#166534' }}>
                   <i className="fa-solid fa-check" style={{ fontSize: 10, marginRight: 4 }} />
                   COMPLETED
@@ -126,10 +142,10 @@ export default function TrackingPage({ state, onSelectOrder }) {
                 </span>
               )}
             </div>
-            <div className="stepper" id="tr-steps">
+            <div className="stepper" id="tr-steps" style={isCancelled ? { opacity: 0.55 } : undefined}>
               {STAGES.map((stage, i) => {
-                const done = isDelivered ? true : (i < stageIdx);
-                const current = isDelivered ? false : (i === stageIdx);
+                const done = isCancelled ? false : isDelivered ? true : (i < stageIdx);
+                const current = isCancelled ? false : isDelivered ? false : (i === stageIdx);
                 return (
                   <div key={i} className={`step${done ? ' done' : current ? ' current' : ''}`}>
                     {i < STAGES.length - 1 && <div className="line" />}
@@ -150,10 +166,25 @@ export default function TrackingPage({ state, onSelectOrder }) {
                 );
               })}
             </div>
-            <div className="feedline" id="tr-feed" style={isDelivered ? { background: '#dcfce7', color: '#166534' } : {}}>
-              <i className={`fa-solid ${isDelivered ? 'fa-circle-check' : 'fa-bell'}`} style={isDelivered ? { color: '#16a34a' } : {}} />
+            <div
+              className="feedline"
+              id="tr-feed"
+              style={
+                isCancelled
+                  ? { background: '#fee2e2', color: '#b91c1c' }
+                  : isDelivered
+                  ? { background: '#dcfce7', color: '#166534' }
+                  : {}
+              }
+            >
+              <i
+                className={`fa-solid ${isCancelled ? 'fa-circle-xmark' : isDelivered ? 'fa-circle-check' : 'fa-bell'}`}
+                style={isCancelled ? { color: '#dc2626' } : isDelivered ? { color: '#16a34a' } : {}}
+              />
               <span>
-                {isDelivered
+                {isCancelled
+                  ? 'This order has been cancelled.'
+                  : isDelivered
                   ? 'Order delivered successfully! Thank you for using Knights Delivery.'
                   : stageIdx >= 4
                   ? `Courier is heading to ${activeOrder.dropoff}`
@@ -184,7 +215,7 @@ export default function TrackingPage({ state, onSelectOrder }) {
                   {displayCourierName}
                 </h3>
                 <p style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700 }}>
-                  {courierAssigned ? 'Verified Knight Courier' : 'Awaiting assignment'}
+                  {courierAssigned ? 'Verified Knight Courier' : isCancelled ? 'Order cancelled' : 'Awaiting assignment'}
                 </p>
               </div>
             </div>
