@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CATS, formatOrderId } from '../../data.js';
 import ConfirmHandoffModal from '../../components/ConfirmHandoffModal.jsx';
+import gcashQrImg from '../../image/gcash-qr.jpg';
 
 function getOrderDescription(order) {
   if (!order) return 'Delivery Order';
@@ -14,8 +15,17 @@ function getOrderDescription(order) {
 
 export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVerifyPin, onNavigate, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
-  const { courierOnline = false, courierEarnings = 0, courierTrips = 0, availableOrders = [], courierTripsLog = [] } = state;
+  const { courierOnline = false, courierTrips = 0, availableOrders = [], courierTripsLog = [] } = state;
   const [handoffOrderId, setHandoffOrderId] = useState(null);
+
+  const completedCount = courierTripsLog.length || courierTrips || 0;
+  const platformCutDue = courierTripsLog.length > 0
+    ? courierTripsLog.reduce((sum, t) => sum + Math.round((Number(t.fee) || 20) * 0.2), 0)
+    : completedCount * 4;
+  const totalDeliveryFees = courierTripsLog.length > 0
+    ? courierTripsLog.reduce((sum, t) => sum + (Number(t.fee) || 20), 0)
+    : completedCount * 20;
+  const courierNetEarnings = totalDeliveryFees - platformCutDue;
 
   const courierUser = state.user || {};
   const courierName = courierUser.fullName || courierUser.first || 'Knight Courier';
@@ -101,10 +111,10 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
 
         <div className="courier-stat-grid">
           {[
-            { label: "Today's Earnings", val: `₱${courierEarnings}`, sub: `${courierTrips} completed runs` },
-            { label: 'Deliveries Today', val: courierTrips, sub: 'Completed' },
+            { label: 'Your Earnings', val: `₱${courierNetEarnings}`, sub: `${completedCount} runs × ₱16 (80%)` },
+            { label: 'Platform Cut Due', val: `₱${platformCutDue}`, sub: `${completedCount} runs × ₱4 (20%)` },
+            { label: 'Deliveries', val: completedCount, sub: 'Completed' },
             { label: 'Available Nearby', val: openCount, sub: 'orders waiting' },
-            { label: 'Acceptance Rate', val: '98%', sub: 'Top rated' },
           ].map(s => (
             <div key={s.label} className="c-stat-box">
               <small>{s.label}</small>
@@ -349,6 +359,87 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
       {/* Earnings panel */}
       {subTab === 'earnings' && (
         <div id="cpanel-earnings">
+          <div className="panel" style={{ marginBottom: 18 }}>
+            <div className="panel-head">
+              <h2>Platform Cut Remittance</h2>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '14px 16px',
+                borderRadius: 16,
+                background: 'var(--bg-soft)',
+                border: '1.5px solid var(--line)',
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <small style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.5px' }}>
+                  Total Platform Cut to Send (20%)
+                </small>
+                <b style={{ fontFamily: 'var(--font-display)', fontSize: 26, color: 'var(--ink)' }}>
+                  ₱{platformCutDue}
+                </b>
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, marginTop: 2 }}>
+                  {completedCount} completed {completedCount === 1 ? 'order' : 'orders'} × ₱4 · You keep ₱16 per ₱20 delivery fee
+                </span>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <small style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
+                  Your Take-Home (80%)
+                </small>
+                <b style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--ok)' }}>
+                  ₱{courierNetEarnings}
+                </b>
+              </div>
+            </div>
+
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: '#fef3c7',
+                border: '1.5px solid #f59e0b',
+                color: '#92400e',
+                fontSize: 13,
+                fontWeight: 700,
+                marginBottom: 16,
+              }}
+            >
+              <i className="fa-solid fa-triangle-exclamation" style={{ fontSize: 16, marginTop: 2, color: '#d97706' }} />
+              <span>
+                Weekly Remittance Reminder: Please send your accumulated platform cut every <b>Sunday</b> via GCash.
+              </span>
+            </div>
+
+            <div style={{ textAlign: 'center', padding: '10px 8px 4px' }}>
+              <img
+                src={gcashQrImg}
+                alt="GCash QR code for platform cut remittance"
+                style={{
+                  width: '100%',
+                  maxWidth: 260,
+                  borderRadius: 18,
+                  border: '1.5px solid var(--line)',
+                  boxShadow: 'var(--shadow-card)',
+                  display: 'inline-block',
+                }}
+              />
+              <p style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, marginTop: 10 }}>
+                Scan this GCash QR code manually to send <b>₱{platformCutDue}</b>.
+              </p>
+            </div>
+          </div>
+
           <div className="panel">
             <div className="panel-head"><h2>Today's Completed Trips</h2></div>
             <div id="c-earnings-list">
@@ -371,10 +462,22 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                         <small>{trip.dropoff}</small>
                       </div>
                       <span className="rdate">{trip.time}</span>
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15 }}>
-                          ₱{trip.fee}
-                        </span>
+                      <div style={{ textAlign: 'right' }}>
+                        {(() => {
+                          const fee = Number(trip.fee) || 20;
+                          const cut = Math.round(fee * 0.2);
+                          const net = fee - cut;
+                          return (
+                            <>
+                              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15, display: 'block' }}>
+                                ₱{net}
+                              </span>
+                              <small style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>
+                                ₱{fee} fee · ₱{cut} cut
+                              </small>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
