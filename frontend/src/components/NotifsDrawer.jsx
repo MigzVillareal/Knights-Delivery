@@ -52,8 +52,20 @@ export default function NotifsDrawer({ isOpen, onClose, notifs = [], onMarkAllRe
                 <div
                   className="mic"
                   style={{
-                    background: n.type === 'promo' ? 'var(--yellow-pale)' : n.type === 'ok' ? 'var(--ok-bg)' : 'var(--surface)',
-                    color: n.type === 'promo' ? 'var(--yellow-ink)' : n.type === 'ok' ? 'var(--ok)' : 'var(--navy-soft)',
+                    background: n.type === 'promo'
+                      ? 'var(--yellow-pale)'
+                      : n.type === 'ok'
+                      ? 'var(--ok-bg)'
+                      : n.type === 'cancel'
+                      ? '#fee2e2'
+                      : 'var(--surface)',
+                    color: n.type === 'promo'
+                      ? 'var(--yellow-ink)'
+                      : n.type === 'ok'
+                      ? 'var(--ok)'
+                      : n.type === 'cancel'
+                      ? '#dc2626'
+                      : 'var(--navy-soft)',
                   }}
                 >
                   <i
@@ -62,6 +74,8 @@ export default function NotifsDrawer({ isOpen, onClose, notifs = [], onMarkAllRe
                         ? 'fa-gift'
                         : n.type === 'ok'
                         ? 'fa-check'
+                        : n.type === 'cancel'
+                        ? 'fa-circle-xmark'
                         : n.type === 'chat'
                         ? 'fa-comment'
                         : 'fa-box'

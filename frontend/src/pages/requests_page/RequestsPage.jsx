@@ -121,7 +121,7 @@ export default function RequestsPage({ state, onNavigate, onCancel, onRefresh })
                 <span className="rdate">{order.time}</span>
                   <div className="row-actions">
                     <button
-                      className={`minibtn${tab === 'ongoing' ? ' primary' : ''}`}
+                      className="minibtn primary"
                       type="button"
                       onClick={e => { e.stopPropagation(); onNavigate('tracking', order.id); }}
                     >
@@ -129,7 +129,7 @@ export default function RequestsPage({ state, onNavigate, onCancel, onRefresh })
                     </button>
                     {tab === 'ongoing' && ['awaiting_policy', 'finding', 'accepted'].includes(order.status) && (
                       <button
-                        className="minibtn"
+                        className="minibtn danger"
                         type="button"
                         disabled={cancellingOrderId === order.id}
                         onClick={event => {

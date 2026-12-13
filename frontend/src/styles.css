@@ -1229,6 +1229,18 @@ body.dark .minibtn.primary {
   color: #241E6E;
 }
 
+.minibtn.danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.minibtn.danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
 /* ---------- MROWZ (menu rows in profile) ---------- */
 .mrowz {
   display: flex;
@@ -4187,6 +4199,18 @@ body.dark .minibtn.primary {
   color: #241E6E;
 }
 
+.minibtn.danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+.minibtn.danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+
 /* Empty state */
 .emptydesk {
   display: flex;
@@ -5300,16 +5324,16 @@ body.dark .navitem.active .navico {
 
   #page-requests .listrow {
     grid-template-columns: 48px minmax(0, 1fr);
-    gap: 8px 14px;
+    gap: 10px 14px;
     padding: 16px 10px;
-    align-items: start;
+    align-items: center;
   }
 
   #page-requests .listrow .status {
     grid-column: 1 / -1;
     grid-row: 1;
     justify-self: start;
-    margin-bottom: 2px;
+    margin-bottom: 0;
   }
 
   #page-requests .listrow .tile {
@@ -5323,17 +5347,28 @@ body.dark .navitem.active .navico {
   }
 
   #page-requests .listrow .rdate {
-    grid-column: 2;
-    grid-row: 3;
-    margin-top: -2px;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: end;
+    margin-top: 0;
   }
 
   #page-requests .listrow .row-actions {
     grid-column: 1 / -1;
-    grid-row: 4;
-    justify-content: flex-end;
+    grid-row: 3;
+    display: flex;
+    gap: 10px;
     margin-top: 4px;
     opacity: 1;
+  }
+
+  #page-requests .listrow .row-actions .minibtn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
   }
 }
 

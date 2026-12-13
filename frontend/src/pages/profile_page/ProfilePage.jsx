@@ -256,8 +256,6 @@ export default function ProfilePage({ state, onUpdate, onSignOut }) {
         <div className="panel">
           <div className="panel-head"><h2>Preferences</h2></div>
           {[
-            { icon: 'fa-bell', key: 'push', title: 'Push notifications', sub: 'Alerts for promos and news', val: push },
-            { icon: 'fa-box', key: 'orderUpdates', title: 'Order updates', sub: 'Live status of your deliveries', val: orderUpdates },
             { icon: 'fa-moon', key: 'dark', title: 'Dark mode', sub: 'Easier on the eyes at night', val: dark },
           ].map(pref => (
             <div key={pref.key} className="switchline">

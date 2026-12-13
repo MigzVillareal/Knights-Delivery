@@ -50,8 +50,8 @@ export default function Topbar({
           type="button"
           aria-label={`Switch to ${role === 'student' ? 'courier' : 'student'} role`}
         >
-          <i className={`fa-solid ${role === 'student' ? 'fa-motorcycle' : 'fa-user-graduate'}`} />
-          <span className="mobile-role-toggle-label">{role === 'student' ? 'Courier' : 'Student'}</span>
+          <i className={`fa-solid ${role === 'student' ? 'fa-user-graduate' : 'fa-motorcycle'}`} />
+          <span className="mobile-role-toggle-label">{role === 'student' ? 'Student' : 'Courier'}</span>
         </button>
 
         {/* Bell Notifications */}
