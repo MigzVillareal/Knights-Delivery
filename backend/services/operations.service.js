@@ -59,6 +59,11 @@ export const listOperationsRequests = async (supabaseApi, token, rawLimit) => {
     customer: { id: row.customer_id, name: row.customer_name ?? null, phone: row.customer_phone ?? null },
     courier: row.courier_id ? { id: row.courier_id, name: row.courier_name ?? null, phone: row.courier_phone ?? null } : null,
     quote: row.fee_snapshot ?? null,
+    itemDetails: row.item_details ?? null,
+    pickupAddress: row.pickup_address ?? null,
+    dropoffAddress: row.dropoff_address ?? null,
+    handoffNote: row.handoff_note ?? null,
+    customerEstimateMinor: row.customer_estimate_minor ?? null,
     codStatus: row.cod_status ?? 'not_collected',
     codCollectedAt: row.cod_collected_at ?? null,
     createdAt: row.created_at

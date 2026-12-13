@@ -45,10 +45,12 @@ test('assigned courier records COD cash collection with server-derived 21/4 shar
 
 test('COD confirmation rejects client-supplied amount or settlement claims', async () => {
   let called = false;
-  const app = createApp(config, { supabaseApi: {
-    async verifyAccessToken() { return { id: courierId }; },
-    async recordCodCollection() { called = true; }
-  }});
+  const app = createApp(config, {
+    supabaseApi: {
+      async verifyAccessToken() { return { id: courierId }; },
+      async recordCodCollection() { called = true; }
+    }
+  });
   await withServer(app, async (url) => {
     const response = await fetch(`${url}/api/v1/requests/${requestId}/cod/collection`, {
       method: 'POST', headers: { authorization: 'Bearer courier-token', 'content-type': 'application/json' },
@@ -69,13 +71,13 @@ test('operations APIs return summary, request and COD data through authenticated
     },
     async listOperationsRequests(token, limit) {
       calls.push(['requests', token, limit]);
-      return [{ request_id: requestId, status: 'delivered', category: 'food', customer_id: courierId, customer_name: 'Customer', customer_phone: '09170000000', courier_id: courierId, courier_name: 'Courier', courier_phone: '09171111111', fee_snapshot: { amountMinor: 2500 }, cod_status: 'collected', cod_collected_at: '2026-11-29T00:00:00Z', created_at: '2026-11-28T00:00:00Z' }];
+      return [{ request_id: requestId, status: 'delivered', category: 'food', customer_id: courierId, customer_name: 'Customer', customer_phone: '09170000000', courier_id: courierId, courier_name: 'Courier', courier_phone: '09171111111', fee_snapshot: { amountMinor: 2500 }, item_details: 'Spanish Latte (16oz / Hot)', pickup_address: 'Daily Joe', dropoff_address: 'Xavier Hall', handoff_note: null, customer_estimate_minor: 7500, cod_status: 'collected', cod_collected_at: '2026-11-29T00:00:00Z', created_at: '2026-11-28T00:00:00Z' }];
     },
     async listOperationsCodCollections(token, limit) {
       calls.push(['cod', token, limit]);
       return [{ collection_id: '30000000-0000-4000-8000-000000000001', request_id: requestId, customer_id: courierId, customer_name: 'Customer', courier_id: courierId, courier_name: 'Courier', amount_minor: 2500, currency: 'PHP', courier_share_minor: 2100, platform_share_minor: 400, status: 'collected', collected_at: '2026-11-29T00:00:00Z' }];
     }
-  }});
+  });
   await withServer(app, async (url) => {
     const headers = { authorization: 'Bearer ops-token' };
     const summary = await fetch(`${url}/api/v1/operations/summary`, { headers });
@@ -86,6 +88,10 @@ test('operations APIs return summary, request and COD data through authenticated
     const requestData = (await requests.json()).data[0];
     assert.equal(requestData.customer.phone, '09170000000');
     assert.equal(requestData.courier.name, 'Courier');
+    assert.equal(requestData.itemDetails, 'Spanish Latte (16oz / Hot)');
+    assert.equal(requestData.pickupAddress, 'Daily Joe');
+    assert.equal(requestData.dropoffAddress, 'Xavier Hall');
+    assert.equal(requestData.customerEstimateMinor, 7500);
     assert.equal(requestData.codStatus, 'collected');
 
     const collections = await fetch(`${url}/api/v1/operations/cod-collections`, { headers });
@@ -101,11 +107,13 @@ test('operations APIs return summary, request and COD data through authenticated
 
 test('operations request list validates limit before querying storage', async () => {
   let called = false;
-  const app = createApp(config, { supabaseApi: {
-    async verifyAccessToken() { return { id: courierId }; },
-    async getOperationsSummary() { return {}; },
-    async listOperationsRequests() { called = true; return []; }
-  }});
+  const app = createApp(config, {
+    supabaseApi: {
+      async verifyAccessToken() { return { id: courierId }; },
+      async getOperationsSummary() { return {}; },
+      async listOperationsRequests() { called = true; return []; }
+    }
+  });
   await withServer(app, async (url) => {
     const response = await fetch(`${url}/api/v1/operations/requests?limit=500`, {
       headers: { authorization: 'Bearer ops-token' }
@@ -117,21 +125,23 @@ test('operations request list validates limit before querying storage', async ()
 
 test('operations admin actions cancel, reassign and resolve with audited inputs', async () => {
   const calls = [];
-  const app = createApp(config, { supabaseApi: {
-    async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
-    async cancelOperationsRequest(token, id, reason) {
-      calls.push(['cancel', token, id, reason]);
-      return { id, status: 'cancelled', assigned_runner_id: null };
-    },
-    async reassignOperationsRequest(token, id, courierId, reason) {
-      calls.push(['reassign', token, id, courierId, reason]);
-      return { id, status: 'in_progress', assigned_runner_id: courierId };
-    },
-    async resolveOperationsIssue(token, id, resolution) {
-      calls.push(['resolve', token, id, resolution]);
-      return { id, status: 'resolved', assigned_runner_id: null };
+  const app = createApp(config, {
+    supabaseApi: {
+      async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
+      async cancelOperationsRequest(token, id, reason) {
+        calls.push(['cancel', token, id, reason]);
+        return { id, status: 'cancelled', assigned_runner_id: null };
+      },
+      async reassignOperationsRequest(token, id, courierId, reason) {
+        calls.push(['reassign', token, id, courierId, reason]);
+        return { id, status: 'in_progress', assigned_runner_id: courierId };
+      },
+      async resolveOperationsIssue(token, id, resolution) {
+        calls.push(['resolve', token, id, resolution]);
+        return { id, status: 'resolved', assigned_runner_id: null };
+      }
     }
-  }});
+  });
   await withServer(app, async (url) => {
     const headers = { authorization: 'Bearer ops-token', 'content-type': 'application/json' };
     const cancel = await fetch(`${url}/api/v1/operations/requests/${requestId}/cancel`, {
@@ -163,10 +173,12 @@ test('operations admin actions cancel, reassign and resolve with audited inputs'
 
 test('operations actions reject unknown fields and malformed request IDs before storage calls', async () => {
   let called = false;
-  const app = createApp(config, { supabaseApi: {
-    async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
-    async cancelOperationsRequest() { called = true; return {}; }
-  }});
+  const app = createApp(config, {
+    supabaseApi: {
+      async verifyAccessToken() { return { id: '10000000-0000-4000-8000-000000000009' }; },
+      async cancelOperationsRequest() { called = true; return {}; }
+    }
+  });
   await withServer(app, async (url) => {
     const headers = { authorization: 'Bearer ops-token', 'content-type': 'application/json' };
     const unknown = await fetch(`${url}/api/v1/operations/requests/${requestId}/cancel`, {

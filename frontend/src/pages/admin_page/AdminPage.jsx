@@ -126,6 +126,9 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
         formatOrderId(o.requestId).toLowerCase().includes(q) ||
         (o.requestId || '').toLowerCase().includes(q) ||
         (o.category || '').toLowerCase().includes(q) ||
+        (o.itemDetails || '').toLowerCase().includes(q) ||
+        (o.pickupAddress || '').toLowerCase().includes(q) ||
+        (o.dropoffAddress || '').toLowerCase().includes(q) ||
         (o.customer?.name || '').toLowerCase().includes(q) ||
         (o.customer?.phone || '').toLowerCase().includes(q) ||
         (o.courier?.name || '').toLowerCase().includes(q) ||
@@ -383,6 +386,7 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                 <thead>
                   <tr>
                     <th>Order</th>
+                    <th>Order Details</th>
                     <th>Customer Info</th>
                     <th>Rider Info</th>
                     <th>Order Price</th>
@@ -395,14 +399,14 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
                         <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
                         Loading orders from backend...
                       </td>
                     </tr>
                   ) : filteredOrders.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
                         No orders found.
                       </td>
                     </tr>
@@ -412,11 +416,27 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                       const st = STATUS_UI[normalizedStatus] || { label: order.status, cls: 'st-finding' };
                       const cat = CATS[order.category];
                       const pricing = getOrderPricing(order);
+                      const cached = order.requestId ? getCachedOrder(order.requestId) : null;
+                      const orderDescription = order.itemDetails || cached?.items || '—';
+                      const pickupText = order.pickupAddress || cached?.pickup || '';
+                      const dropoffText = order.dropoffAddress || cached?.dropoff || '';
+                      const noteText = order.handoffNote || cached?.notes || '';
                       return (
                         <tr key={order.requestId}>
                           <td>
                             <b>{formatOrderId(order.requestId)}</b>
                             <span className="admin-subtext">{cat?.name || order.category}</span>
+                          </td>
+                          <td style={{ maxWidth: 260 }}>
+                            <b>{orderDescription}</b>
+                            {(pickupText || dropoffText) && (
+                              <span className="admin-subtext">
+                                {pickupText || '—'} → {dropoffText || '—'}
+                              </span>
+                            )}
+                            {noteText && (
+                              <span className="admin-subtext">Note: {noteText}</span>
+                            )}
                           </td>
                           <td>
                             <b>{order.customer?.name || 'Student'}</b>
