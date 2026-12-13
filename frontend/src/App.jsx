@@ -18,6 +18,7 @@ import {
 import {
   fetchOpenQueue,
   fetchAssignedQueue,
+  fetchOwnCourierCutReset,
   acceptRequest,
   updateLifecycle,
   verifyDeliveryPin,
@@ -444,9 +445,10 @@ function AuthenticatedApp() {
   const loadCourierQueue = useCallback(async () => {
     setState(s => ({ ...s, loadingCourierQueue: true, courierQueueError: null }));
     try {
-      const [openQueue, assignedQueue] = await Promise.all([
+      const [openQueue, assignedQueue, cutResetAt] = await Promise.all([
         fetchOpenQueue().catch(() => []),
         fetchAssignedQueue().catch(() => []),
+        fetchOwnCourierCutReset().catch(() => null),
       ]);
 
       setState(s => {
@@ -548,6 +550,7 @@ function AuthenticatedApp() {
           courierTrips: totalTrips,
           courierEarnings: totalEarnings,
           courierTripsLog: deliveredAssigned,
+          courierCutResetAt: cutResetAt ?? s.courierCutResetAt ?? null,
           loadingCourierQueue: false,
         };
       });

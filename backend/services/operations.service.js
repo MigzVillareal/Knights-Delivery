@@ -110,3 +110,20 @@ export const resolveOperationsIssue = async (supabaseApi, token, requestId, rawR
   const row = await supabaseApi.resolveOperationsIssue(token, requestId, resolution);
   return validateActionResponse(row, requestId, (value) => value.status === 'resolved');
 };
+
+export const listOperationsCourierCuts = async (supabaseApi, token) => {
+  const rows = await supabaseApi.listOperationsCourierCuts(token);
+  return rows.map((row) => ({
+    courierId: row.courier_id,
+    cutResetAt: row.cut_reset_at ?? null
+  }));
+};
+
+export const resetOperationsCourierCut = async (supabaseApi, token, courierId) => {
+  if (!validUuid(courierId)) throw invalidInput('courierId', 'Must be a valid courier ID.');
+  const row = await supabaseApi.resetOperationsCourierCut(token, courierId);
+  return {
+    courierId: row.courier_id,
+    cutResetAt: row.cut_reset_at ?? null
+  };
+};

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getAssignedRequests, getOpenRequests } from '../controllers/runner.controller.js';
+import { getAssignedRequests, getCutReset, getOpenRequests } from '../controllers/runner.controller.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
 export const createRunnerRouter = ({ supabaseApi }) => {
@@ -7,5 +7,6 @@ export const createRunnerRouter = ({ supabaseApi }) => {
   router.use('/runner', (req, _res, next) => { req.supabaseApi = supabaseApi; next(); }, requireAuth(supabaseApi));
   router.get('/runner/requests', getOpenRequests);
   router.get('/runner/requests/assigned', getAssignedRequests);
+  router.get('/runner/cut-reset', getCutReset);
   return router;
 };

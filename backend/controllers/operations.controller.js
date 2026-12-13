@@ -2,8 +2,10 @@ import {
   cancelOperationsRequest,
   getOperationsSummary,
   listOperationsCodCollections,
+  listOperationsCourierCuts,
   listOperationsRequests,
   reassignOperationsRequest,
+  resetOperationsCourierCut,
   resolveOperationsIssue
 } from '../services/operations.service.js';
 
@@ -62,5 +64,17 @@ export const postResolveIssue = async (req, res, next) => {
   if (!body) return;
   try {
     return res.json({ data: await resolveOperationsIssue(req.supabaseApi, req.auth.accessToken, req.params.requestId, body.resolution) });
+  } catch (error) { return next(error); }
+};
+
+export const getCourierCuts = async (req, res, next) => {
+  try {
+    return res.json({ data: await listOperationsCourierCuts(req.supabaseApi, req.auth.accessToken) });
+  } catch (error) { return next(error); }
+};
+
+export const postResetCourierCut = async (req, res, next) => {
+  try {
+    return res.json({ data: await resetOperationsCourierCut(req.supabaseApi, req.auth.accessToken, req.params.courierId) });
   } catch (error) { return next(error); }
 };

@@ -4,6 +4,8 @@ import {
   fetchOperationsSummary,
   fetchOperationsRequests,
   fetchOperationsCodCollections,
+  fetchOperationsCourierCuts,
+  resetOperationsCourierCut,
 } from '../../api/operations.js';
 import { computeMenuSubtotal, getCachedOrder } from '../../api/requests.js';
 import './AdminPage.css';
@@ -62,6 +64,9 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
   const [summary, setSummary] = useState(null);
   const [orders, setOrders] = useState([]);
   const [codCollections, setCodCollections] = useState([]);
+  const [courierCutResets, setCourierCutResets] = useState({});
+  const [resettingCourierId, setResettingCourierId] = useState(null);
+  const [cutNotice, setCutNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState('');
 
@@ -69,10 +74,11 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
     setLoading(true);
     setApiError('');
     try {
-      const [summaryResult, requestsResult, codResult] = await Promise.allSettled([
+      const [summaryResult, requestsResult, codResult, cutsResult] = await Promise.allSettled([
         fetchOperationsSummary(),
         fetchOperationsRequests({ limit: 100 }),
         fetchOperationsCodCollections({ limit: 100 }),
+        fetchOperationsCourierCuts(),
       ]);
 
       const firstRejected = [summaryResult, requestsResult, codResult].find(r => r.status === 'rejected');
@@ -85,6 +91,13 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       }
       if (codResult.status === 'fulfilled') {
         setCodCollections(Array.isArray(codResult.value) ? codResult.value : []);
+      }
+      if (cutsResult.status === 'fulfilled' && Array.isArray(cutsResult.value)) {
+        const nextMap = {};
+        cutsResult.value.forEach(item => {
+          if (item?.courierId && item?.cutResetAt) nextMap[item.courierId] = item.cutResetAt;
+        });
+        setCourierCutResets(nextMap);
       }
 
       if (firstRejected) {
@@ -217,15 +230,27 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       }
 
       if (o.courier?.id) {
+        const cutResetAt = courierCutResets[o.courier.id] || null;
+        const resetMs = cutResetAt ? new Date(cutResetAt).getTime() : 0;
         const prev = riderMap.get(o.courier.id) || {
           id: o.courier.id,
           name: o.courier.name || 'Knight Rider',
           phone: o.courier.phone || 'No phone provided',
           tripCount: 0,
           deliveredCount: 0,
+          unpaidDeliveredCount: 0,
+          unpaidCutMinor: 0,
+          cutResetAt,
         };
         prev.tripCount += 1;
-        if (o.status === 'delivered') prev.deliveredCount += 1;
+        if (o.status === 'delivered') {
+          prev.deliveredCount += 1;
+          const orderMs = o.createdAt ? new Date(o.createdAt).getTime() : 0;
+          if (!resetMs || orderMs > resetMs) {
+            prev.unpaidDeliveredCount += 1;
+            prev.unpaidCutMinor += Math.round(FIXED_DELIVERY_FEE * 100 * 0.2);
+          }
+        }
         if (prev.name === 'Knight Rider' && o.courier.name) prev.name = o.courier.name;
         if (prev.phone === 'No phone provided' && o.courier.phone) prev.phone = o.courier.phone;
         riderMap.set(o.courier.id, prev);
@@ -236,7 +261,30 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       customers: Array.from(custMap.values()),
       riders: Array.from(riderMap.values()),
     };
-  }, [orders]);
+  }, [orders, courierCutResets]);
+
+  async function handleResetRiderCut(rider) {
+    if (!rider?.id) return;
+    const cutLabel = formatPhpMinor(rider.unpaidCutMinor);
+    if (!window.confirm(`Verify GCash remittance of ${cutLabel} from ${rider.name} and reset their platform cut to ₱0?`)) {
+      return;
+    }
+    setResettingCourierId(rider.id);
+    setCutNotice('');
+    setApiError('');
+    try {
+      const updated = await resetOperationsCourierCut(rider.id);
+      setCourierCutResets(prev => ({
+        ...prev,
+        [rider.id]: updated?.cutResetAt || new Date().toISOString(),
+      }));
+      setCutNotice(`Verified & reset platform cut for ${rider.name} (${cutLabel} cleared).`);
+    } catch (err) {
+      setApiError(err?.message || 'Could not reset courier cut. Make sure the latest database migration is applied.');
+    } finally {
+      setResettingCourierId(null);
+    }
+  }
 
   return (
     <div className="admin-shell">
@@ -344,6 +392,13 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
             onClick={() => setActiveTab('transactions')}
           >
             <i className="fa-solid fa-receipt" /> Transaction History
+          </button>
+          <button
+            type="button"
+            className={`admin-nav-tab${activeTab === 'cuts' ? ' active' : ''}`}
+            onClick={() => setActiveTab('cuts')}
+          >
+            <i className="fa-solid fa-money-check-dollar" /> Platform Cuts
           </button>
           <button
             type="button"
@@ -558,6 +613,113 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
                           <span className={`status ${t.status === 'collected' || t.status === 'settled' ? 'st-delivered' : 'st-finding'}`}>
                             {t.status}
                           </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/* PLATFORM CUTS VERIFICATION & RESET TAB */}
+        {activeTab === 'cuts' && (
+          <>
+            {cutNotice && (
+              <div
+                style={{
+                  background: 'var(--ok-bg)',
+                  color: 'var(--ok)',
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  marginBottom: 14,
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                <i className="fa-solid fa-circle-check" style={{ marginRight: 8 }} />
+                {cutNotice}
+              </div>
+            )}
+
+            <div
+              style={{
+                background: 'var(--bg-soft)',
+                border: '1.5px solid var(--line)',
+                borderRadius: 14,
+                padding: '12px 16px',
+                marginBottom: 16,
+                fontSize: 13,
+                color: 'var(--muted)',
+                fontWeight: 700,
+              }}
+            >
+              <i className="fa-solid fa-circle-info" style={{ marginRight: 8, color: 'var(--navy-soft)' }} />
+              Verify each rider&apos;s GCash payment against your GCash transactions, then click <b>Verify &amp; Reset Cut</b> every Sunday to reset their unpaid platform cut (₱4 per delivered order) to ₱0.
+            </div>
+
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Rider</th>
+                    <th>Unpaid Deliveries</th>
+                    <th>Total Delivered</th>
+                    <th>Platform Cut Due</th>
+                    <th>Last Verified / Reset</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                        <i className="fa-solid fa-spinner fa-spin" style={{ marginRight: 8 }} />
+                        Loading rider cuts...
+                      </td>
+                    </tr>
+                  ) : riders.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: 36, color: 'var(--muted)', fontWeight: 700 }}>
+                        No riders found.
+                      </td>
+                    </tr>
+                  ) : (
+                    riders.map(r => (
+                      <tr key={r.id}>
+                        <td>
+                          <b>{r.name}</b>
+                          <span className="admin-subtext">
+                            <i className="fa-solid fa-phone" style={{ fontSize: 10, marginRight: 4 }} />
+                            {r.phone}
+                          </span>
+                        </td>
+                        <td><b>{r.unpaidDeliveredCount}</b></td>
+                        <td>{r.deliveredCount}</td>
+                        <td>
+                          <b style={{ color: r.unpaidCutMinor > 0 ? '#d97706' : 'var(--ok)' }}>
+                            {formatPhpMinor(r.unpaidCutMinor)}
+                          </b>
+                        </td>
+                        <td>
+                          <span className="admin-subtext" style={{ marginTop: 0 }}>
+                            {r.cutResetAt ? formatDateTime(r.cutResetAt) : 'Never reset'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`admin-btn-sm${r.unpaidCutMinor > 0 ? ' primary' : ''}`}
+                            disabled={r.unpaidCutMinor === 0 || resettingCourierId === r.id}
+                            onClick={() => handleResetRiderCut(r)}
+                          >
+                            {resettingCourierId === r.id
+                              ? 'Resetting...'
+                              : r.unpaidCutMinor > 0
+                              ? 'Verify & Reset Cut'
+                              : 'Settled'}
+                          </button>
                         </td>
                       </tr>
                     ))

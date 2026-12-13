@@ -93,3 +93,11 @@ export async function verifyDeliveryPin(requestId, pin) {
   });
   return normalizeRequest(response?.data || response);
 }
+
+/**
+ * Fetch the courier's last platform-cut reset timestamp
+ */
+export async function fetchOwnCourierCutReset() {
+  const response = await apiRequest('/runner/cut-reset', { method: 'GET' });
+  return response?.data?.cutResetAt ?? response?.cutResetAt ?? null;
+}

@@ -372,6 +372,28 @@ export const createSupabaseApi = (config, fetchImpl = fetch) => {
       });
       if (!Array.isArray(rows)) throw new SupabaseApiError('Supabase returned an invalid history response.');
       return rows;
+    },
+
+    async listOperationsCourierCuts(token) {
+      const rows = await request('/rest/v1/rpc/list_operations_courier_cuts', {
+        token, method: 'POST', body: {}
+      });
+      if (!Array.isArray(rows)) throw new SupabaseApiError('Supabase returned an invalid courier cuts response.');
+      return rows;
+    },
+
+    async resetOperationsCourierCut(token, courierId) {
+      const rows = await request('/rest/v1/rpc/reset_operations_courier_cut', {
+        token, method: 'POST', body: { p_courier_id: courierId }
+      });
+      if (!Array.isArray(rows) || !rows[0]) throw new SupabaseApiError('Supabase returned an invalid reset cut response.');
+      return rows[0];
+    },
+
+    async getOwnCourierCutReset(token) {
+      return request('/rest/v1/rpc/get_own_courier_cut_reset', {
+        token, method: 'POST', body: {}
+      });
     }
   });
 };

@@ -15,17 +15,32 @@ function getOrderDescription(order) {
 
 export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVerifyPin, onNavigate, onRefreshQueue }) {
   const subTab = state.courierSubTab || 'available';
-  const { courierOnline = false, courierTrips = 0, availableOrders = [], courierTripsLog = [] } = state;
+  const { courierOnline = false, courierTrips = 0, availableOrders = [], courierTripsLog = [], courierCutResetAt = null } = state;
   const [handoffOrderId, setHandoffOrderId] = useState(null);
 
+  const cutResetMs = courierCutResetAt ? new Date(courierCutResetAt).getTime() : 0;
+  const unpaidTrips = courierTripsLog.filter(t => {
+    if (!cutResetMs) return true;
+    const rawCreated = t?.raw?.created_at || t?.raw?.createdAt || t?.createdAt;
+    if (!rawCreated) return true;
+    return new Date(rawCreated).getTime() > cutResetMs;
+  });
+
   const completedCount = courierTripsLog.length || courierTrips || 0;
+  const unpaidCount = courierTripsLog.length > 0 ? unpaidTrips.length : (cutResetMs ? 0 : completedCount);
   const platformCutDue = courierTripsLog.length > 0
-    ? courierTripsLog.reduce((sum, t) => sum + Math.round((Number(t.fee) || 20) * 0.2), 0)
-    : completedCount * 4;
+    ? unpaidTrips.reduce((sum, t) => sum + Math.round((Number(t.fee) || 20) * 0.2), 0)
+    : unpaidCount * 4;
   const totalDeliveryFees = courierTripsLog.length > 0
     ? courierTripsLog.reduce((sum, t) => sum + (Number(t.fee) || 20), 0)
     : completedCount * 20;
-  const courierNetEarnings = totalDeliveryFees - platformCutDue;
+  const totalPlatformCutAll = courierTripsLog.length > 0
+    ? courierTripsLog.reduce((sum, t) => sum + Math.round((Number(t.fee) || 20) * 0.2), 0)
+    : completedCount * 4;
+  const courierNetEarnings = totalDeliveryFees - totalPlatformCutAll;
+  const unpaidNetEarnings = courierTripsLog.length > 0
+    ? unpaidTrips.reduce((sum, t) => sum + ((Number(t.fee) || 20) - Math.round((Number(t.fee) || 20) * 0.2)), 0)
+    : unpaidCount * 16;
 
   const courierUser = state.user || {};
   const courierName = courierUser.fullName || courierUser.first || 'Knight Courier';
@@ -441,15 +456,20 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                   ₱{platformCutDue}
                 </b>
                 <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, marginTop: 2 }}>
-                  {completedCount} completed {completedCount === 1 ? 'order' : 'orders'} × ₱4 · You keep ₱16 per ₱20 delivery fee
+                  {unpaidCount} unpaid {unpaidCount === 1 ? 'order' : 'orders'} × ₱4 · You keep ₱16 per ₱20 delivery fee
                 </span>
+                {courierCutResetAt && (
+                  <span style={{ display: 'block', fontSize: 11.5, color: 'var(--ok)', fontWeight: 700, marginTop: 4 }}>
+                    Last verified &amp; reset: {new Date(courierCutResetAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  </span>
+                )}
               </div>
               <div>
                 <small style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
                   Your Take-Home (80%)
                 </small>
                 <b style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--ok)' }}>
-                  ₱{courierNetEarnings}
+                  ₱{unpaidNetEarnings}
                 </b>
               </div>
             </div>

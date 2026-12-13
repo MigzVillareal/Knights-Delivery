@@ -40,3 +40,10 @@ export const acceptRequest = async (req, res, next) => {
     return res.json({ data: await acceptRunnerRequest(req.supabaseApi, req.auth.userId, req.auth.accessToken, req.params.requestId) });
   } catch (error) { return next(error); }
 };
+
+export const getCutReset = async (req, res, next) => {
+  try {
+    const cutResetAt = await req.supabaseApi.getOwnCourierCutReset(req.auth.accessToken);
+    return res.json({ data: { cutResetAt: cutResetAt ?? null } });
+  } catch (error) { return next(error); }
+};
