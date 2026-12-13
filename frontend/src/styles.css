@@ -2299,7 +2299,7 @@ body.dark .role-btn.active {
 /* ---------- TABLE ---------- */
 .trow {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
+  grid-template-columns: minmax(0, 2fr) 76px 1.1fr 1fr 72px 72px;
   gap: 14px;
   align-items: center;
   padding: 13px 10px;
@@ -2318,7 +2318,7 @@ body.dark .role-btn.active {
 
 .thead {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
+  grid-template-columns: minmax(0, 2fr) 76px 1.1fr 1fr 72px 72px;
   gap: 14px;
   padding: 0 10px 10px;
   font-size: 11px;
@@ -2326,6 +2326,13 @@ body.dark .role-btn.active {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: .6px;
+  align-items: center;
+}
+
+.thead > :nth-child(2),
+.trow > :nth-child(2) {
+  justify-self: center;
+  text-align: center;
 }
 
 .tcell b {
@@ -4464,7 +4471,7 @@ body.dark .minibtn.primary {
 /* Table rows */
 .trow {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
+  grid-template-columns: minmax(0, 2fr) 76px 1.1fr 1fr 72px 72px;
   gap: 14px;
   align-items: center;
   padding: 13px 10px;
@@ -4483,7 +4490,7 @@ body.dark .minibtn.primary {
 
 .thead {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) .7fr 1.1fr 1.1fr .75fr auto;
+  grid-template-columns: minmax(0, 2fr) 76px 1.1fr 1fr 72px 72px;
   gap: 14px;
   padding: 0 10px 10px;
   font-size: 11px;
@@ -4491,6 +4498,13 @@ body.dark .minibtn.primary {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: .6px;
+  align-items: center;
+}
+
+.thead > :nth-child(2),
+.trow > :nth-child(2) {
+  justify-self: center;
+  text-align: center;
 }
 
 .tcell b {
@@ -5195,8 +5209,12 @@ body.dark .navitem.active .navico {
   /* Tables */
   .trow,
   .thead {
-    grid-template-columns: minmax(0, 1.8fr) auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr) 68px minmax(78px, 0.8fr) 64px;
     gap: 10px;
+  }
+
+  .trow > :last-child {
+    justify-self: end;
   }
 
   .thead > :nth-child(4),
