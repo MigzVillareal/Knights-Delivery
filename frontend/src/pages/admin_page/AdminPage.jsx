@@ -152,6 +152,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
       if (byRequestId.has(o.requestId)) return;
       if (!['delivered', 'accepted', 'in_progress', 'picked', 'on_way', 'arriving'].includes(o.status)) return;
       const pricing = getOrderPricing(o);
+      const platformShareMinor = Math.round(pricing.feeMinor * 0.2);
+      const courierShareMinor = pricing.feeMinor - platformShareMinor;
       const isDelivered = o.status === 'delivered';
       byRequestId.set(o.requestId, {
         id: o.requestId,
@@ -160,8 +162,8 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
         customer: o.customer,
         courier: o.courier,
         amountMinor: pricing.totalMinor,
-        courierShareMinor: pricing.feeMinor,
-        platformShareMinor: 0,
+        courierShareMinor,
+        platformShareMinor,
         status: isDelivered ? 'collected' : 'pending',
       });
     });
@@ -173,7 +175,7 @@ export default function AdminPage({ adminSession, dark, onToggleDark, onSignOut 
 
   const totalCollectedStats = useMemo(() => {
     const collected = allTransactions.filter(t => ['collected', 'settled'].includes((t.status || '').toLowerCase()));
-    const totalMinor = collected.reduce((sum, t) => sum + (Number(t.amountMinor) || 0), 0);
+    const totalMinor = collected.reduce((sum, t) => sum + (Number(t.platformShareMinor) || 0), 0);
     return { count: collected.length, totalMinor };
   }, [allTransactions]);
 
