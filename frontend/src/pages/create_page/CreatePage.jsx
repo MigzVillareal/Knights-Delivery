@@ -96,6 +96,7 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
   const [foodBranch, setFoodBranch] = useState('');
   const [showBranchModal, setShowBranchModal] = useState(false);
   const [menuQty, setMenuQty] = useState({});
+  const [openMenuCategories, setOpenMenuCategories] = useState({});
   const [pickup, setPickup] = useState(
     initialCategory === 'errands' || initialCategory === 'supplies' ? '' : "Bam-Bam's Canteen"
   );
@@ -128,6 +129,22 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
     : [];
   const menuSubtotal = isMenuBranch ? getMenuSubtotal(menuQty, activeMenuItems) : 0;
   const finalTotal = menuSubtotal + fee;
+
+  useEffect(() => {
+    const branch = foodBranch ? getMenuBranch(foodBranch) : null;
+    if (branch?.categories?.length === 1) {
+      setOpenMenuCategories({ [branch.categories[0].id]: true });
+    } else {
+      setOpenMenuCategories({});
+    }
+  }, [foodBranch]);
+
+  function toggleMenuCategory(categoryId) {
+    setOpenMenuCategories(prev => ({
+      ...prev,
+      [categoryId]: !prev[categoryId],
+    }));
+  }
 
   const catInfo = CATS[cat];
   const isFlexiblePickup = cat === 'errands' || cat === 'supplies';
@@ -414,9 +431,32 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
                   {isMenuBranch && (
                     <div className="field">
                       <label>{activeMenuBranch.name} Menu <span className="req">*</span></label>
-                      {activeMenuBranch.categories.map(category => (
-                        <div className="create-menu-category" key={category.id}>
-                          <h3>{category.heading}</h3>
+                      {activeMenuBranch.categories.map(category => {
+                        const isOpen = Boolean(openMenuCategories[category.id]);
+                        const selectedInCategory = category.items.reduce((sum, item) => {
+                          if (item.variants?.length) {
+                            return sum + item.variants.reduce((vSum, v) => vSum + (menuQty[v.id] || 0), 0);
+                          }
+                          return sum + (menuQty[item.id] || 0);
+                        }, 0);
+                        return (
+                        <div className={`create-menu-category${isOpen ? ' is-open' : ''}`} key={category.id}>
+                          <button
+                            type="button"
+                            className="create-menu-cat-toggle"
+                            aria-expanded={isOpen}
+                            onClick={() => toggleMenuCategory(category.id)}
+                          >
+                            <span className="create-menu-cat-title">{category.heading}</span>
+                            <span className="create-menu-cat-right">
+                              {selectedInCategory > 0 && (
+                                <span className="create-menu-cat-selected">{selectedInCategory} selected</span>
+                              )}
+                              <span className="create-menu-cat-count">{category.items.length} items</span>
+                              <i className="fa-solid fa-chevron-down create-menu-cat-chevron" aria-hidden="true" />
+                            </span>
+                          </button>
+                          {isOpen && (
                           <div className="create-menu-grid">
                             {category.items.map(item => {
                               const choices = item.variants?.length
@@ -467,8 +507,10 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
                               });
                             })}
                           </div>
+                          )}
                         </div>
-                      ))}
+                        );
+                      })}
                       {errors.items && <div className="hint show" id="cs-items-error" role="alert">{errors.items}</div>}
                       {menuSubtotal > 0 && (
                         <div className="create-menu-subtotal">
