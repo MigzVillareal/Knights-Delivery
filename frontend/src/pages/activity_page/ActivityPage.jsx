@@ -101,9 +101,14 @@ export default function ActivityPage({ state, onNavigate }) {
                   <small>{order.items}</small>
                 </div>
                 <div className="tcell">
-                  <span className={`badge bg-${cat?.cls === 'food' ? 'yellow' : cat?.cls === 'errands' ? 'ok' : 'info'}`}>
+                  <span
+                    className={`badge bg-${cat?.cls === 'food' ? 'yellow' : cat?.cls === 'errands' ? 'ok' : 'info'}`}
+                    title={cat?.name || 'Other'}
+                    aria-label={cat?.name || 'Other'}
+                    style={{ padding: '6px 10px' }}
+                  >
                     <i className={`fa-solid fa-${cat?.desktop_icon || 'box'}`} />
-                    {cat?.name || 'Other'}
+                    {cat?.drinksIcon && <i className={cat.drinksIcon} />}
                   </span>
                 </div>
                 <div className="tcell">
