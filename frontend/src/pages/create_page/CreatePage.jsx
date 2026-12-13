@@ -89,14 +89,16 @@ function getMenuSubtotal(qtyMap, menuItems) {
     .reduce((sum, item) => sum + ((item.price || 0) * (qtyMap[item.key] || 0)), 0);
 }
 
-export default function CreatePage({ initialCategory = '', onSubmit }) {
+export default function CreatePage({ initialCategory = '', onSubmit, previewOnly = false }) {
   const [step, setStep] = useState(1);
   const [items, setItems] = useState('');
   const [cat, setCat] = useState(initialCategory || '');
   const [foodBranch, setFoodBranch] = useState('');
   const [showBranchModal, setShowBranchModal] = useState(false);
   const [menuQty, setMenuQty] = useState({});
-  const [pickup, setPickup] = useState("Bam-Bam's Canteen");
+  const [pickup, setPickup] = useState(
+    initialCategory === 'errands' || initialCategory === 'supplies' ? '' : "Bam-Bam's Canteen"
+  );
   const [pickupFocused, setPickupFocused] = useState(false);
   const [activePickupIndex, setActivePickupIndex] = useState(-1);
   const [pickupInstructions, setPickupInstructions] = useState('');
@@ -128,6 +130,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
   const finalTotal = menuSubtotal + fee;
 
   const catInfo = CATS[cat];
+  const isFlexiblePickup = cat === 'errands' || cat === 'supplies';
   const pickupMatches = PICKUP_LOCATIONS.filter(location =>
     location.toLowerCase().includes(pickup.trim().toLowerCase())
   );
@@ -138,6 +141,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
   useEffect(() => {
     if (initialCategory && initialCategory !== 'printing') {
       setCat(initialCategory);
+      if (initialCategory === 'errands' || initialCategory === 'supplies') setPickup('');
       setErrors(current => ({ ...current, cat: '' }));
     }
   }, [initialCategory]);
@@ -154,9 +158,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
     if (nextCat !== 'food') {
       setFoodBranch('');
       setMenuQty({});
-      if (!pickup || pickup === 'Daily Joe') {
-        setPickup("Bam-Bam's Canteen");
-      }
+      setPickup('');
     }
   }
 
@@ -532,7 +534,9 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                   <input
                     className={`input has-lead${errors.pickup ? ' invalid' : ''}${isMenuBranch ? ' is-locked' : ''}`}
                     id="cs-pickup"
-                    placeholder="Search stores by name"
+                    placeholder={isFlexiblePickup
+                      ? 'Enter any shop, building, or pickup point'
+                      : 'Search stores by name'}
                     value={pickup}
                     readOnly={isMenuBranch}
                     disabled={isMenuBranch}
@@ -560,7 +564,7 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                     }}
                   />
                   {!isMenuBranch && pickupFocused && pickupMatches.length > 0 && (
-                    <ul className="create-autocomplete-options" id="cs-pickup-options" role="listbox" aria-label="Matching stores">
+                    <ul className="create-autocomplete-options" id="cs-pickup-options" role="listbox" aria-label="Optional pickup suggestions">
                       {pickupMatches.map((location, index) => (
                         <li
                           key={location}
@@ -582,11 +586,16 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                   )}
                 </div>
                 {errors.pickup && <div className="hint show" id="cs-pickup-error" role="alert">{errors.pickup}</div>}
+                {isFlexiblePickup && (
+                  <p className="create-field-note">
+                    Enter any pickup point near Ateneo Avenue. Suggestions are optional; include a shop, building, or landmark name.
+                  </p>
+                )}
                 <label className="create-optional-label" htmlFor="cs-pickup-instructions">Pickup instructions <span>(optional)</span></label>
                 <input
                   className="input"
                   id="cs-pickup-instructions"
-                  placeholder="e.g. Ask for my prepaid order"
+                  placeholder={isFlexiblePickup ? 'e.g. Meet me at the entrance or ask for the item at the counter' : 'e.g. Ask for my prepaid order'}
                   value={pickupInstructions}
                   onChange={event => setPickupInstructions(event.target.value)}
                 />
@@ -786,6 +795,12 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
             </div>
           )}
 
+          {previewOnly && (
+            <p className="create-field-note" role="status">
+              This preview is for checking the form only. No request will be sent.
+            </p>
+          )}
+
           <div className={`create-step-actions${step === 1 ? ' is-first-step' : ''}`}>
             {step > 1 ? (
               <button className="btn btn-ghost create-back-button" type="button" onClick={() => goToStep(step - 1)}>
@@ -797,8 +812,8 @@ export default function CreatePage({ initialCategory = '', onSubmit }) {
                 Continue <i className="fa-solid fa-arrow-right" />
               </button>
             ) : (
-              <button className="btn btn-primary create-next-button" type="button" onClick={handlePost}>
-                <i className="fa-solid fa-box" /> Post Request
+              <button className="btn btn-primary create-next-button" type="button" onClick={handlePost} disabled={previewOnly}>
+                <i className="fa-solid fa-box" /> {previewOnly ? 'Preview only' : 'Post Request'}
               </button>
             )}
           </div>

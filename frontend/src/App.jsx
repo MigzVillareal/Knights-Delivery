@@ -86,6 +86,35 @@ function getInitialPage() {
 }
 
 export default function App() {
+  const previewCategory = import.meta.env.DEV
+    ? new URLSearchParams(window.location.search).get('preview')
+    : null;
+
+  if (previewCategory === 'errands' || previewCategory === 'supplies') {
+    return <LocalCreatePreview category={previewCategory} />;
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function LocalCreatePreview({ category }) {
+  return (
+    <div className="app-root">
+      <div className="shell" style={{ gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        <div className="main">
+          <main className="viewport">
+            <p role="status" className="create-field-note" style={{ textAlign: 'center', marginBottom: 16 }}>
+              Local preview only. Sign-in and request submission are disabled.
+            </p>
+            <CreatePage initialCategory={category} previewOnly onSubmit={() => {}} />
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthenticatedApp() {
   const [adminSession, setAdminSession] = useState(() => getStoredAdminSession());
   const [adminMode, setAdminMode] = useState(() => Boolean(getStoredAdminSession()));
   const [state, setState] = useState(() => getInitialState());
