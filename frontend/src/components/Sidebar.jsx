@@ -44,6 +44,7 @@ export default function Sidebar({
     { id: 'courier', sub: 'available', icon: 'fa-star', label: 'Available Orders', badge: openCourierCount > 0 ? openCourierCount : null },
     { id: 'courier', sub: 'active', icon: 'fa-person-running', label: 'Active Delivery' },
     { id: 'courier', sub: 'earnings', icon: 'fa-wallet', label: 'Earnings & History' },
+    { id: 'courier', sub: 'remittance', icon: 'fa-qrcode', label: 'Platform Cut' },
   ];
 
   return (

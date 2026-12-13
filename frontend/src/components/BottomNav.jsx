@@ -43,6 +43,7 @@ export default function BottomNav({ page, role, state, onNavigate }) {
     { id: 'courier', sub: 'available', icon: 'fa-star', label: 'Available', badge: openCourierCount > 0 ? openCourierCount : null },
     { id: 'courier', sub: 'active', icon: 'fa-person-running', label: 'Active' },
     { id: 'courier', sub: 'earnings', icon: 'fa-wallet', label: 'Earnings' },
+    { id: 'courier', sub: 'remittance', icon: 'fa-qrcode', label: 'Remit' },
   ];
 
   return (

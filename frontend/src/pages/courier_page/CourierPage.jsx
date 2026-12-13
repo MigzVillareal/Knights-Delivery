@@ -138,6 +138,10 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
         <button className={`courier-tab${subTab === 'earnings' ? ' active' : ''}`} onClick={() => onNavigate('courier', 'earnings')} type="button">
           <i className="fa-solid fa-receipt" /> Earnings &amp; History
         </button>
+        <button className={`courier-tab${subTab === 'remittance' ? ' active' : ''}`} onClick={() => onNavigate('courier', 'remittance')} type="button">
+          <i className="fa-solid fa-qrcode" /> Platform Cut
+          {platformCutDue > 0 && <span className="c-badge">₱{platformCutDue}</span>}
+        </button>
       </div>
 
       {/* Available orders panel */}
@@ -359,7 +363,58 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
       {/* Earnings panel */}
       {subTab === 'earnings' && (
         <div id="cpanel-earnings">
-          <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel">
+            <div className="panel-head"><h2>Today's Completed Trips</h2></div>
+            <div id="c-earnings-list">
+              {courierTripsLog.length === 0 ? (
+                <div className="emptydesk" style={{ padding: '36px 16px' }}>
+                  <div className="esi"><i className="fa-solid fa-receipt" style={{ fontSize: 24 }} /></div>
+                  <h3>No completed deliveries today</h3>
+                  <p>Completed deliveries and earnings will show up here.</p>
+                </div>
+              ) : (
+                courierTripsLog.map(trip => {
+                  const cat = CATS[trip.cat] || CATS.food;
+                  return (
+                    <div key={trip.id} className="listrow">
+                      <div className={`tile t-${cat?.cls || 'neutral'}`} style={{ width: 44, height: 44 }}>
+                        <i className={`fa-solid fa-${cat?.desktop_icon || 'box'}`} style={{ fontSize: 18 }} />
+                      </div>
+                      <div className="tcell">
+                        <b>{trip.title || trip.items}</b>
+                        <small>{trip.dropoff}</small>
+                      </div>
+                      <span className="rdate">{trip.time}</span>
+                      <div style={{ textAlign: 'right' }}>
+                        {(() => {
+                          const fee = Number(trip.fee) || 20;
+                          const cut = Math.round(fee * 0.2);
+                          const net = fee - cut;
+                          return (
+                            <>
+                              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15, display: 'block' }}>
+                                ₱{net}
+                              </span>
+                              <small style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>
+                                ₱{fee} fee · ₱{cut} cut
+                              </small>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Platform Cut Remittance panel */}
+      {subTab === 'remittance' && (
+        <div id="cpanel-remittance">
+          <div className="panel">
             <div className="panel-head">
               <h2>Platform Cut Remittance</h2>
             </div>
@@ -370,7 +425,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: 12,
+                gap: 14,
                 padding: '14px 16px',
                 borderRadius: 16,
                 background: 'var(--bg-soft)',
@@ -389,7 +444,7 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
                   {completedCount} completed {completedCount === 1 ? 'order' : 'orders'} × ₱4 · You keep ₱16 per ₱20 delivery fee
                 </span>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div>
                 <small style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}>
                   Your Take-Home (80%)
                 </small>
@@ -437,52 +492,6 @@ export default function CourierPage({ state, onUpdate, onAccept, onAdvance, onVe
               <p style={{ fontSize: 12.5, color: 'var(--muted)', fontWeight: 700, marginTop: 10 }}>
                 Scan this GCash QR code manually to send <b>₱{platformCutDue}</b>.
               </p>
-            </div>
-          </div>
-
-          <div className="panel">
-            <div className="panel-head"><h2>Today's Completed Trips</h2></div>
-            <div id="c-earnings-list">
-              {courierTripsLog.length === 0 ? (
-                <div className="emptydesk" style={{ padding: '36px 16px' }}>
-                  <div className="esi"><i className="fa-solid fa-receipt" style={{ fontSize: 24 }} /></div>
-                  <h3>No completed deliveries today</h3>
-                  <p>Completed deliveries and earnings will show up here.</p>
-                </div>
-              ) : (
-                courierTripsLog.map(trip => {
-                  const cat = CATS[trip.cat] || CATS.food;
-                  return (
-                    <div key={trip.id} className="listrow">
-                      <div className={`tile t-${cat?.cls || 'neutral'}`} style={{ width: 44, height: 44 }}>
-                        <i className={`fa-solid fa-${cat?.desktop_icon || 'box'}`} style={{ fontSize: 18 }} />
-                      </div>
-                      <div className="tcell">
-                        <b>{trip.title || trip.items}</b>
-                        <small>{trip.dropoff}</small>
-                      </div>
-                      <span className="rdate">{trip.time}</span>
-                      <div style={{ textAlign: 'right' }}>
-                        {(() => {
-                          const fee = Number(trip.fee) || 20;
-                          const cut = Math.round(fee * 0.2);
-                          const net = fee - cut;
-                          return (
-                            <>
-                              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, color: 'var(--ok)', fontSize: 15, display: 'block' }}>
-                                ₱{net}
-                              </span>
-                              <small style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700 }}>
-                                ₱{fee} fee · ₱{cut} cut
-                              </small>
-                            </>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
             </div>
           </div>
         </div>
