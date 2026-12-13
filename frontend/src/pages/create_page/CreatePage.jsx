@@ -131,9 +131,9 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
 
   const catInfo = CATS[cat];
   const isFlexiblePickup = cat === 'errands' || cat === 'supplies';
-  const pickupMatches = PICKUP_LOCATIONS.filter(location =>
-    location.toLowerCase().includes(pickup.trim().toLowerCase())
-  );
+  const pickupMatches = isFoodAndDrinks
+    ? PICKUP_LOCATIONS.filter(location => location.toLowerCase().includes(pickup.trim().toLowerCase()))
+    : [];
   const dropMatches = DROPOFF_LOCATIONS.filter(location =>
     location.toLowerCase().includes(drop.trim().toLowerCase())
   );
@@ -588,7 +588,7 @@ export default function CreatePage({ initialCategory = '', onSubmit, previewOnly
                 {errors.pickup && <div className="hint show" id="cs-pickup-error" role="alert">{errors.pickup}</div>}
                 {isFlexiblePickup && (
                   <p className="create-field-note">
-                    Enter any pickup point near Ateneo Avenue. Suggestions are optional; include a shop, building, or landmark name.
+                    Enter any pickup point near Ateneo Avenue, such as a shop, building, or landmark.
                   </p>
                 )}
                 <label className="create-optional-label" htmlFor="cs-pickup-instructions">Pickup instructions <span>(optional)</span></label>
